@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mintbox.app.ui.book.AccountsScreen
 import com.mintbox.app.ui.book.BookHome
+import com.mintbox.app.ui.book.CategoriesScreen
+import com.mintbox.app.ui.book.ImportBillScreen
 import com.mintbox.app.ui.book.StatsScreen
 import com.mintbox.app.ui.book.TxnEdit
 import com.mintbox.app.ui.book.TxnList
@@ -59,6 +61,8 @@ sealed class Route(val tab: Int, val showBar: Boolean = true) {
     data object TxnList : Route(0)
     data object Accounts : Route(0)
     data object Stats : Route(0)
+    data object Categories : Route(0)
+    data object BillImport : Route(0)
     data class TxnEdit(val id: Long = 0L) : Route(0, showBar = false)
 
     data object Download : Route(1)
@@ -117,10 +121,12 @@ fun RootScreen() {
                 is Route.TxnList -> TxnList(go, back)
                 is Route.Accounts -> AccountsScreen(back)
                 is Route.Stats -> StatsScreen(back)
+                is Route.Categories -> CategoriesScreen(back)
+                is Route.BillImport -> ImportBillScreen(back, go)
                 is Route.TxnEdit -> TxnEdit(current.id, back)
                 is Route.Download -> DownloadScreen()
                 is Route.Tools -> ToolsScreen(go)
-                is Route.Mine -> MineScreen()
+                is Route.Mine -> MineScreen(go)
                 is Route.ToolQr -> QrTool(back)
                 is Route.ToolUnit -> UnitTool(back)
                 is Route.ToolMedia -> MediaTool(back)

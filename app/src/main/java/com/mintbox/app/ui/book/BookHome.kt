@@ -156,10 +156,11 @@ fun BookHome(go: (Route) -> Unit) {
         }
 
         // 快捷入口
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickEntry("📊", "统计", Modifier.weight(1f)) { go(Route.Stats) }
             QuickEntry("💳", "账户", Modifier.weight(1f)) { go(Route.Accounts) }
             QuickEntry("📋", "账单", Modifier.weight(1f)) { go(Route.TxnList) }
+            QuickEntry("📥", "导入", Modifier.weight(1f)) { go(Route.BillImport) }
         }
 
         // 账户概览

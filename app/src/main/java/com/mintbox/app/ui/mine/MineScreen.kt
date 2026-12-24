@@ -42,6 +42,7 @@ import com.mintbox.app.core.Dates
 import com.mintbox.app.core.fmtSize
 import com.mintbox.app.data.Repo
 import com.mintbox.app.download.Pref
+import com.mintbox.app.ui.Route
 import com.mintbox.app.ui.kit.CardBox
 import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.kit.MintField
@@ -59,7 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun MineScreen() {
+fun MineScreen(go: (Route) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -169,6 +170,36 @@ fun MineScreen() {
             )
             Text(
                 "也可以直接用浏览器访问 ${Update.RELEASES} 手动下载。",
+                fontSize = 10.sp, color = Sub
+            )
+        }
+
+        CardBox {
+            Text("账本", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            Row(
+                Modifier.fillMaxWidth().clickable { go(Route.Categories) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("分类管理", fontSize = 13.sp, color = Ink)
+                    Text("新增 / 改名 / 换图标 / 删除，有流水的不能删", fontSize = 11.sp, color = Sub)
+                }
+                Text("›", fontSize = 18.sp, color = Sub)
+            }
+            HairLine()
+            Row(
+                Modifier.fillMaxWidth().clickable { go(Route.BillImport) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("导入外部账单", fontSize = 13.sp, color = Ink)
+                    Text("薄荷记账等导出的 CSV / TSV，自动补分类，重复自动跳过", fontSize = 11.sp, color = Sub)
+                }
+                Text("›", fontSize = 18.sp, color = Sub)
+            }
+            HairLine()
+            Text(
+                "导入前建议先把分类补齐；导进来的分类也能在这里慢慢整理。",
                 fontSize = 10.sp, color = Sub
             )
         }

@@ -4,7 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class BookDb(ctx: Context) : SQLiteOpenHelper(ctx, "mintbox.db", null, 1) {
+class BookDb(ctx: Context) : SQLiteOpenHelper(ctx, "mintbox.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -34,16 +34,22 @@ class BookDb(ctx: Context) : SQLiteOpenHelper(ctx, "mintbox.db", null, 1) {
                 "account_id INTEGER NOT NULL," +
                 "to_account_id INTEGER," +
                 "category_id INTEGER," +
-                "note TEXT)"
+                "note TEXT," +
+                "import_hash TEXT)"
         )
         db.execSQL("CREATE TABLE budget(month TEXT PRIMARY KEY, amount INTEGER NOT NULL)")
         db.execSQL("CREATE INDEX idx_txn_date ON txn(date)")
         db.execSQL("CREATE INDEX idx_txn_account ON txn(account_id)")
+        db.execSQL("CREATE INDEX idx_txn_hash ON txn(import_hash)")
         seed(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // 第一版，暂不需要迁移
+        // 只做加法：绝不 DROP / 重建，老账本必须原样保留
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE txn ADD COLUMN import_hash TEXT")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_txn_hash ON txn(import_hash)")
+        }
     }
 
     private fun seed(db: SQLiteDatabase) {

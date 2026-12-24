@@ -23,8 +23,8 @@ android {
         applicationId = "com.mintbox.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     signingConfigs {
@@ -86,4 +86,10 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.google.zxing:core:3.5.3")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+}
+
+// 账单解析器跑在 JVM 上就能测，不需要真机
+tasks.withType<Test>().configureEach {
+    testLogging { showStandardStreams = true }
 }

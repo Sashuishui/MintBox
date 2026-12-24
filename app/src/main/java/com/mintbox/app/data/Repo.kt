@@ -275,6 +275,191 @@ object Repo {
 
     // ---------------- 导出 ----------------
 
+    // ---------------- 分类维护 ----------------
+
+    suspend fun categoriesAll(): List<Category> = withContext(Dispatchers.IO) {
+        val out = mutableListOf<Category>()
+        rdb().rawQuery(
+            "SELECT id,name,kind,emoji FROM category ORDER BY kind, sort, id",
+            null
+        ).use { c ->
+            while (c.moveToNext()) out.add(Category(c.l("id"), c.s("name"), c.s("kind"), c.s("emoji")))
+        }
+        out
+    }
+
+    /** 每个分类被多少笔流水引用 */
+    suspend fun categoryUsage(): Map<Long, Int> = withContext(Dispatchers.IO) {
+        val m = mutableMapOf<Long, Int>()
+        rdb().rawQuery(
+            "SELECT category_id, COUNT(*) FROM txn WHERE category_id IS NOT NULL GROUP BY category_id",
+            null
+        ).use { c ->
+            while (c.moveToNext()) m[c.getLong(0)] = c.getInt(1)
+        }
+        m
+    }
+
+    /** 新增或修改分类；返回 null 表示成功，否则是错误文案 */
+    suspend fun saveCategory(id: Long, name: String, kind: String, emoji: String): String? =
+        withContext(Dispatchers.IO) {
+            val n = name.trim()
+            if (n.isEmpty()) return@withContext "名字不能为空"
+            if (n.length > 12) return@withContext "名字最多 12 个字"
+            val dup = rdb().rawQuery(
+                "SELECT COUNT(*) FROM category WHERE kind=? AND name=? AND id<>?",
+                arrayOf(kind, n, id.toString())
+            ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+            if (dup > 0L) return@withContext "「$n」已经有了"
+            val v = ContentValues().apply {
+                put("name", n)
+                put("kind", kind)
+                put("emoji", emoji.ifEmpty { BillParser.guessEmoji(n, kind) })
+            }
+            if (id == 0L) {
+                val sort = rdb().rawQuery(
+                    "SELECT IFNULL(MAX(sort),0)+1 FROM category WHERE kind=?",
+                    arrayOf(kind)
+                ).use { c -> if (c.moveToFirst()) c.getLong(0) else 1L }
+                v.put("sort", sort)
+                wdb().insert("category", null, v)
+            } else {
+                wdb().update("category", v, "id=?", arrayOf(id.toString()))
+            }
+            null
+        }
+
+    /** 有流水在用就拒绝删除并返回提示；删除成功返回 null */
+    suspend fun removeCategory(id: Long): String? = withContext(Dispatchers.IO) {
+        val used = rdb().rawQuery(
+            "SELECT COUNT(*) FROM txn WHERE category_id=?",
+            arrayOf(id.toString())
+        ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
+        if (used > 0L) return@withContext "有 $used 笔流水在用，先把它们改到别的分类"
+        wdb().delete("category", "id=?", arrayOf(id.toString()))
+        null
+    }
+
+    // ---------------- 外部账单导入 ----------------
+
+    suspend fun planImport(o: ParseOutcome): ImportPlan = withContext(Dispatchers.IO) {
+        // 按「指纹 -> 已有条数」比对，同一分钟两笔一模一样的账也能各留一份，
+        // 而整份文件再导一次则全部判为重复
+        val existing = mutableMapOf<String, Int>()
+        rdb().rawQuery(
+            "SELECT import_hash, COUNT(*) FROM txn WHERE import_hash IS NOT NULL GROUP BY import_hash",
+            null
+        ).use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { existing[it] = c.getInt(1) }
+        }
+        val catKeys = mutableSetOf<String>()
+        rdb().rawQuery("SELECT kind,name FROM category", null).use { c ->
+            while (c.moveToNext()) catKeys.add(c.getString(0) + "|" + c.getString(1))
+        }
+        val accNames = mutableSetOf<String>()
+        rdb().rawQuery("SELECT name FROM account", null).use { c ->
+            while (c.moveToNext()) accNames.add(c.getString(0))
+        }
+
+        val fresh = mutableListOf<ImportRow>()
+        val newCat = LinkedHashSet<Pair<String, String>>()
+        val newAcc = LinkedHashSet<String>()
+        val seen = mutableMapOf<String, Int>()
+        var dup = 0
+        for (r in o.rows) {
+            val seq = (seen[r.hash] ?: 0) + 1
+            seen[r.hash] = seq
+            if ((existing[r.hash] ?: 0) >= seq) { dup++; continue }
+            fresh.add(r)
+            if (r.kind != KIND_TRANSFER && r.category.isNotEmpty() && (r.kind + "|" + r.category) !in catKeys) {
+                catKeys.add(r.kind + "|" + r.category)
+                newCat.add(r.category to r.kind)
+            }
+            if (r.account !in accNames) { accNames.add(r.account); newAcc.add(r.account) }
+            if (r.toAccount.isNotEmpty() && r.toAccount !in accNames) {
+                accNames.add(r.toAccount); newAcc.add(r.toAccount)
+            }
+        }
+        val perMonth = LinkedHashMap<String, Int>()
+        fresh.forEach { r ->
+            val k = Dates.monthKey(r.date)
+            perMonth[k] = (perMonth[k] ?: 0) + 1
+        }
+        ImportPlan(
+            rows = fresh,
+            dupCount = dup,
+            newCategories = newCat.toList(),
+            newAccounts = newAcc.toList(),
+            badLines = o.badLines,
+            encoding = o.encoding,
+            delimiter = o.delimiter,
+            monthly = perMonth.toList(),
+            samples = o.samples
+        )
+    }
+
+    /** 一个事务里补齐账户、分类，再写流水；返回实际写入条数 */
+    suspend fun applyImport(plan: ImportPlan): Int = withContext(Dispatchers.IO) {
+        val db = wdb()
+        db.beginTransaction()
+        try {
+            val catId = mutableMapOf<String, Long>()
+            db.rawQuery("SELECT id,kind,name FROM category", null).use { c ->
+                while (c.moveToNext()) catId[c.getString(1) + "|" + c.getString(2)] = c.getLong(0)
+            }
+            plan.newCategories.forEach { (name, kind) ->
+                val v = ContentValues().apply {
+                    put("name", name)
+                    put("kind", kind)
+                    put("emoji", BillParser.guessEmoji(name, kind))
+                    put("sort", 500)
+                }
+                catId[kind + "|" + name] = db.insert("category", null, v)
+            }
+            val accId = mutableMapOf<String, Long>()
+            db.rawQuery("SELECT id,name FROM account", null).use { c ->
+                while (c.moveToNext()) {
+                    val n = c.getString(1)
+                    if (accId[n] == null) accId[n] = c.getLong(0)
+                }
+            }
+            plan.newAccounts.forEach { name ->
+                val v = ContentValues().apply {
+                    put("name", name)
+                    put("type", BillParser.guessAccountType(name))
+                    put("init_balance", 0L)
+                    put("sort", 50)
+                }
+                accId[name] = db.insert("account", null, v)
+            }
+            var n = 0
+            plan.rows.forEach { r ->
+                val a = accId[r.account] ?: return@forEach
+                val v = ContentValues().apply {
+                    put("date", r.date)
+                    put("kind", r.kind)
+                    put("amount", r.amount)
+                    put("account_id", a)
+                    if (r.kind == KIND_TRANSFER) {
+                        put("to_account_id", accId[r.toAccount] ?: a)
+                    } else {
+                        putNull("to_account_id")
+                    }
+                    val cid = if (r.kind == KIND_TRANSFER) null else catId[r.kind + "|" + r.category]
+                    if (cid == null) putNull("category_id") else put("category_id", cid)
+                    put("note", r.note)
+                    put("import_hash", r.hash)
+                }
+                db.insert("txn", null, v)
+                n++
+            }
+            db.setTransactionSuccessful()
+            n
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
         sb.append("日期,类型,分类,金额(元),账户,目标账户,备注\n")
