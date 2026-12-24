@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 立体盒子：顶盖实心，两侧半透明，等距视角 -->
+    <path
+        android:pathData="M54,54 L77.9,42.5 L77.9,65.5 L54,77 Z"
+        android:fillAlpha="0.34"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,54 L30.1,42.5 L30.1,65.5 L54,77 Z"
+        android:fillAlpha="0.18"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M54,31 L77.9,42.5 L54,54 L30.1,42.5 Z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M77.9,42.5 L54,31 L30.1,42.5 L30.1,65.5 L54,77 L77.9,65.5 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+    <path
+        android:pathData="M54,54 L54,77"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="6" />
+</vector>

@@ -1,0 +1,28 @@
+# Gradle / Android 构建产物
+.gradle/
+build/
+/app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+
+# 本机配置（含绝对路径，不能提交）
+local.properties
+keystore.properties
+
+# 签名文件绝不入库
+*.jks
+*.keystore
+*.key
+
+# IDE
+.idea/
+*.hprof
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# Kotlin 增量编译缓存
+.kotlin/

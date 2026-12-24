@@ -1,0 +1,175 @@
+package com.mintbox.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mintbox.app.ui.book.AccountsScreen
+import com.mintbox.app.ui.book.BookHome
+import com.mintbox.app.ui.book.StatsScreen
+import com.mintbox.app.ui.book.TxnEdit
+import com.mintbox.app.ui.book.TxnList
+import com.mintbox.app.ui.download.DownloadScreen
+import com.mintbox.app.ui.kit.HairLine
+import com.mintbox.app.ui.mine.MineScreen
+import com.mintbox.app.ui.theme.Mint
+import com.mintbox.app.ui.theme.PageBg
+import com.mintbox.app.ui.tools.BmiTool
+import com.mintbox.app.ui.tools.DateTool
+import com.mintbox.app.ui.tools.DiceTool
+import com.mintbox.app.ui.tools.FuelTool
+import com.mintbox.app.ui.tools.LoanTool
+import com.mintbox.app.ui.tools.MediaTool
+import com.mintbox.app.ui.tools.QrTool
+import com.mintbox.app.ui.tools.TextTool
+import com.mintbox.app.ui.tools.ToolsScreen
+import com.mintbox.app.ui.tools.UnitTool
+
+sealed class Route(val tab: Int, val showBar: Boolean = true) {
+    data object BookHome : Route(0)
+    data object TxnList : Route(0)
+    data object Accounts : Route(0)
+    data object Stats : Route(0)
+    data class TxnEdit(val id: Long = 0L) : Route(0, showBar = false)
+
+    data object Download : Route(1)
+
+    data object Tools : Route(2)
+    data object ToolQr : Route(2)
+    data object ToolUnit : Route(2)
+    data object ToolMedia : Route(2)
+    data object ToolDate : Route(2)
+    data object ToolText : Route(2)
+    data object ToolLoan : Route(2)
+    data object ToolFuel : Route(2)
+    data object ToolBmi : Route(2)
+    data object ToolDice : Route(2)
+
+    data object Mine : Route(3)
+}
+
+@Composable
+fun RootScreen() {
+    val stack = remember { mutableStateListOf<Route>(Route.BookHome) }
+    val current = stack.last()
+
+    val go: (Route) -> Unit = { stack.add(it) }
+    val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+
+    BackHandler(enabled = stack.size > 1) { back() }
+
+    Scaffold(
+        containerColor = PageBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (current.showBar) {
+                BottomBar(current.tab) { tab ->
+                    stack.clear()
+                    stack.add(
+                        when (tab) {
+                            0 -> Route.BookHome
+                            1 -> Route.Download
+                            2 -> Route.Tools
+                            else -> Route.Mine
+                        }
+                    )
+                }
+            }
+        }
+    ) { inner ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(inner)
+                .statusBarsPadding()
+        ) {
+            when (current) {
+                is Route.BookHome -> BookHome(go)
+                is Route.TxnList -> TxnList(go, back)
+                is Route.Accounts -> AccountsScreen(back)
+                is Route.Stats -> StatsScreen(back)
+                is Route.TxnEdit -> TxnEdit(current.id, back)
+                is Route.Download -> DownloadScreen()
+                is Route.Tools -> ToolsScreen(go)
+                is Route.Mine -> MineScreen()
+                is Route.ToolQr -> QrTool(back)
+                is Route.ToolUnit -> UnitTool(back)
+                is Route.ToolMedia -> MediaTool(back)
+                is Route.ToolDate -> DateTool(back)
+                is Route.ToolText -> TextTool(back)
+                is Route.ToolLoan -> LoanTool(back)
+                is Route.ToolFuel -> FuelTool(back)
+                is Route.ToolBmi -> BmiTool(back)
+                is Route.ToolDice -> DiceTool(back)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
+    val items: List<Triple<String, ImageVector, Int>> = listOf(
+        Triple("记账", Icons.Filled.Home, 0),
+        Triple("下载", Icons.Filled.PlayArrow, 1),
+        Triple("工具", Icons.Filled.Build, 2),
+        Triple("我的", Icons.Filled.Person, 3)
+    )
+    Column(Modifier.fillMaxWidth().background(Color.White)) {
+        HairLine()
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(vertical = 6.dp)
+        ) {
+            items.forEach { item ->
+                val on = item.third == selected
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clickable { onSelect(item.third) }
+                        .padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = item.second,
+                        contentDescription = item.first,
+                        tint = if (on) Mint else Color(0xFF9FB0A9),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = item.first,
+                        fontSize = 11.sp,
+                        color = if (on) Mint else Color(0xFF9FB0A9)
+                    )
+                }
+            }
+        }
+    }
+}
