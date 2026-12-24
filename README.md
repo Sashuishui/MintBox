@@ -6,10 +6,12 @@
 
 一个纯本地运行的安卓工具应用：**记账 + 视频下载 + 媒体工坊 + 离线工具箱**。
 
+> **官网（GitHub Pages）**：<https://sashuishui.github.io/MintBox/>
+>
 > **直接安装**：[下载最新版 APK](https://github.com/Sashuishui/MintBox/releases/latest)（Android 13 及以上，无需 root，无需登录）
 
 - 目标平台：Android 16（API 36），最低 Android 13（API 33）
-- 权限只有两个：`INTERNET`、`ACCESS_NETWORK_STATE`（仅下载功能使用）
+- 权限只有三个：`INTERNET`、`ACCESS_NETWORK_STATE`（下载与检查更新）、`REQUEST_INSTALL_PACKAGES`（自动更新时唤起系统安装器，系统仍会二次确认）
 - 除下载功能外，其余功能**全部离线运行**，账本数据只存在本机 SQLite
 - UI：Jetpack Compose + Material 3，薄荷绿白配色
 
@@ -39,6 +41,14 @@
 
 ### 工具箱
 二维码生成与相册识别、单位换算（长度/重量/面积/存储/温度 + 2/8/10/16 进制换算含运算步骤）、日期计算、文本工具、房贷、油耗、BMI、抽签骰子。
+
+### 自动更新（v1.2 新增）
+- 启动时静默检查一次 `releases/latest`（12 小时内不重复查，失败静默，不影响使用）
+- 有新版本时，「我的」页出现「有新版本」标记，底部「我的」标签带小圆点
+- 用户点击后才下载 APK（带进度），下载完交给系统安装器；可以「稍后」或「跳过此版本」
+- 更新包与本机签名一致才能覆盖安装，账本数据不受影响
+
+接口只用 GitHub 公开的 Releases API，不携带任何用户信息，也不上传任何数据。
 
 ## 能力边界（平台限制，非缺陷）
 
@@ -77,6 +87,32 @@ keyPassword=******
 
 没有该文件时 `assembleRelease` 产出的是未签名包，需要自己用 `apksigner` 签名。
 
+### 自动构建（GitHub Actions）
+
+`.github/workflows/release.yml` 在**推送 `v*` tag** 时自动构建签名 APK 并挂到对应 Release，也可以在 Actions 页面手动填 tag 重跑。
+
+签名库不进仓库，放在仓库的加密 Secrets 里：
+
+| Secret | 内容 |
+|---|---|
+| `KEYSTORE_BASE64` | `base64 -i your.jks \| pbcopy` 的产物（GitHub 上不可见，只有 Actions 能读） |
+| `KEYSTORE_PASSWORD` | storePassword |
+| `KEY_ALIAS` | keyAlias |
+| `KEY_PASSWORD` | keyPassword |
+
+```bash
+gh secret set KEYSTORE_BASE64 < <(base64 -i 盒记签名.jks)
+gh secret set KEYSTORE_PASSWORD --body '……'
+gh secret set KEY_ALIAS --body 'heji'
+gh secret set KEY_PASSWORD --body '……'
+```
+
+发布新版本的完整流程：改 `versionCode` / `versionName` → 提交 → `git tag v1.2.1 && git push origin v1.2.1` → Actions 自动出包。
+
+### 落地页
+
+`docs/` 是 GitHub Pages 的静态页（`main` 分支 `/docs`），首页会自动读取 `releases/latest` 显示版本号与下载按钮。改文案直接改 `docs/index.html`。
+
 ## 技术栈
 
 Kotlin 2.2 · AGP 8.13 · Jetpack Compose（BOM 2026.06）· Material 3 · 原生 `SQLiteOpenHelper`（不用 Room/KSP）· OkHttp 4.12 · ZXing 3.5 · MediaExtractor / MediaMuxer / MediaCodec / PdfDocument / PdfRenderer
@@ -89,6 +125,7 @@ app/src/main/java/com/mintbox/app/
 ├── data/        SQLite 表结构与仓库层
 ├── download/    B站/抖音解析、下载队列、音视频合并、媒体库写入
 ├── media/       音视频分离、换容器、音频转码、图片转换、PDF 处理
+├── update/      自动更新（GitHub Releases 检查、下载、唤起系统安装器）
 └── ui/          Compose 界面（记账 / 下载 / 工具 / 我的）
 ```
 

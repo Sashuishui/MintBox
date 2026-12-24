@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -35,16 +39,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mintbox.app.core.Dates
+import com.mintbox.app.core.fmtSize
 import com.mintbox.app.data.Repo
 import com.mintbox.app.download.Pref
 import com.mintbox.app.ui.kit.CardBox
 import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
 import com.mintbox.app.ui.theme.Mint
 import com.mintbox.app.ui.theme.MintDeep
 import com.mintbox.app.ui.theme.MintSoft
 import com.mintbox.app.ui.theme.Sub
+import com.mintbox.app.ui.theme.WarnC
+import com.mintbox.app.update.ReleaseInfo
+import com.mintbox.app.update.Update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,6 +66,14 @@ fun MineScreen() {
     var sessdata by remember { mutableStateOf(Pref.sessdata) }
     var noWm by remember { mutableStateOf(Pref.noWatermark) }
     var msg by remember { mutableStateOf("") }
+
+    val curVer = remember { Update.versionName(ctx) }
+    val newVer = Update.latest
+    var showUpdate by remember { mutableStateOf(false) }
+    var working by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf(0f) }
+    var progressText by remember { mutableStateOf("") }
+    var updTip by remember { mutableStateOf("") }
 
     Column(
         Modifier
@@ -73,7 +90,10 @@ fun MineScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("盒记 MintNote", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                    Text("v1.1.0 · Android 16 (API 36) · 离线记账与下载工作台", fontSize = 11.sp, color = Sub)
+                    Text(
+                        "v$curVer · Android 16 (API 36) · 离线记账与下载工作台",
+                        fontSize = 11.sp, color = Sub
+                    )
                 }
                 Text(
                     "本地",
@@ -88,6 +108,66 @@ fun MineScreen() {
             HairLine()
             Text("记账数据库：mintbox.db（SQLite，存于 App 私有目录）", fontSize = 11.sp, color = Sub)
             Text("下载文件：Movies / Music / Pictures 下的「盒记」文件夹", fontSize = 11.sp, color = Sub)
+        }
+
+        CardBox {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("版本与更新", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                        if (newVer != null) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "有新版本",
+                                fontSize = 9.sp,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(WarnC)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        if (newVer != null) "发现 v${newVer.version}，点右侧查看更新内容"
+                        else "当前 v$curVer · 启动时自动向 GitHub 查一次，12 小时内不重复",
+                        fontSize = 11.sp, color = Sub
+                    )
+                }
+                Text(
+                    when {
+                        newVer != null -> "查看"
+                        Update.checking -> "检查中"
+                        else -> "检查"
+                    },
+                    fontSize = 12.sp,
+                    color = MintDeep,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MintSoft)
+                        .clickable(enabled = !Update.checking) {
+                            if (newVer != null) {
+                                updTip = ""
+                                showUpdate = true
+                            } else {
+                                scope.launch { Update.checkNow(ctx) }
+                            }
+                        }
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                )
+            }
+            if (Update.lastError.isNotBlank()) {
+                Text("检查失败：${Update.lastError}", fontSize = 10.sp, color = ExpenseC)
+            }
+            HairLine()
+            Text(
+                "更新包来自本仓库的 GitHub Releases，只在你点击后才下载；签名与本机一致才能覆盖安装，装完数据不会丢。",
+                fontSize = 10.sp, color = Sub
+            )
+            Text(
+                "也可以直接用浏览器访问 ${Update.RELEASES} 手动下载。",
+                fontSize = 10.sp, color = Sub
+            )
         }
 
         CardBox {
@@ -165,8 +245,9 @@ fun MineScreen() {
 
         CardBox {
             Text("权限说明", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Text("• 网络：只有下载功能会用到，用于解析与拉取视频流", fontSize = 11.sp, color = Sub)
+            Text("• 网络：下载功能与检查更新会用到；检查更新只读本仓库的公开版本号", fontSize = 11.sp, color = Sub)
             Text("• 网络状态：判断当前是否有网", fontSize = 11.sp, color = Sub)
+            Text("• 安装应用：只有你点「下载并安装」时才唤起系统安装器，系统会再问你一次，不会静默安装", fontSize = 11.sp, color = Sub)
             Text("• 没有申请存储、相机、通讯录、定位、电话等任何权限；保存文件走系统媒体库，系统自己管。", fontSize = 11.sp, color = Sub)
         }
 
@@ -222,6 +303,156 @@ fun MineScreen() {
         }
         Spacer(Modifier.height(20.dp))
     }
+
+    val target = newVer
+    if (showUpdate && target != null) {
+        UpdateDialog(
+            info = target,
+            curVer = curVer,
+            working = working,
+            progress = progress,
+            progressText = progressText,
+            tip = updTip,
+            onDismiss = { if (!working) showUpdate = false },
+            onSkip = {
+                if (!working) {
+                    Update.skip(target)
+                    showUpdate = false
+                }
+            },
+            onStart = {
+                if (!Update.canInstall(ctx)) {
+                    Update.openInstallSettings(ctx)
+                    updTip = "已打开系统设置，允许本应用「安装未知应用」后回来再点一次"
+                } else {
+                    scope.launch {
+                        working = true
+                        updTip = ""
+                        progress = 0f
+                        progressText = ""
+                        runCatching {
+                            Update.download(ctx, target) { p, t ->
+                                scope.launch {
+                                    progress = p
+                                    progressText = t
+                                }
+                            }
+                        }.onSuccess { file ->
+                            working = false
+                            val err = Update.install(ctx, file)
+                            if (err == null) {
+                                updTip = "已唤起系统安装器，按提示完成安装即可"
+                                showUpdate = false
+                            } else {
+                                updTip = "安装失败：$err"
+                            }
+                        }.onFailure {
+                            working = false
+                            updTip = "下载失败：${it.message}"
+                        }
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun UpdateDialog(
+    info: ReleaseInfo,
+    curVer: String,
+    working: Boolean,
+    progress: Float,
+    progressText: String,
+    tip: String,
+    onDismiss: () -> Unit,
+    onSkip: () -> Unit,
+    onStart: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color.White,
+        title = {
+            Column {
+                Text("发现新版本 v${info.version}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text(
+                    "当前 v$curVer · 新包 ${fmtSize(info.size)} · ${info.publishedAt}",
+                    fontSize = 10.sp, color = Sub
+                )
+            }
+        },
+        text = {
+            Column(
+                Modifier
+                    .heightIn(max = 300.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("更新说明", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text(
+                    info.notes.ifBlank { "本次更新未附说明，可直接更新。" },
+                    fontSize = 11.sp, color = Sub
+                )
+                if (working) {
+                    Spacer(Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = Mint,
+                        trackColor = MintSoft
+                    )
+                    Text(
+                        if (progress > 0f) "正在下载 ${(progress * 100).toInt()}% · $progressText" else "正在连接…",
+                        fontSize = 10.sp, color = MintDeep
+                    )
+                }
+                if (tip.isNotBlank()) {
+                    Text(tip, fontSize = 11.sp, color = MintDeep)
+                }
+                Text(
+                    "提示：更新包与本机签名一致才能覆盖安装，账本和下载记录不会丢。",
+                    fontSize = 10.sp, color = Sub
+                )
+            }
+        },
+        confirmButton = {
+            Text(
+                if (working) "下载中…" else "下载并安装",
+                fontSize = 13.sp,
+                color = Color.White,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (working) Color(0xFFCBD9D3) else Mint)
+                    .clickable(enabled = !working) { onStart() }
+                    .padding(horizontal = 16.dp, vertical = 9.dp)
+            )
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "跳过此版本",
+                    fontSize = 12.sp,
+                    color = Sub,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = !working) { onSkip() }
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                )
+                Text(
+                    "稍后",
+                    fontSize = 12.sp,
+                    color = Sub,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = !working) { onDismiss() }
+                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                )
+            }
+        }
+    )
 }
 
 private suspend fun exportCsv(ctx: android.content.Context): String {

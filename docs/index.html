@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>盒记 MintNote · 本地优先的记账与媒体工具箱</title>
+<meta name="description" content="盒记 MintNote：安卓端的记账 + 视频下载 + 媒体工坊 + 离线工具箱。全部功能在本机运行，无账号、无云端、无广告。">
+<meta property="og:title" content="盒记 MintNote">
+<meta property="og:description" content="本地优先的安卓记账 / 视频下载 / 媒体工具箱">
+<meta property="og:image" content="https://sashuishui.github.io/MintBox/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  :root{
+    --mint:#10B981; --mint-deep:#0B8F6A; --mint-soft:#DFF7EE;
+    --ink:#16241F; --sub:#6F817B; --line:#E8F0EC; --bg:#F6FAF8;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 22px}
+  a{color:var(--mint-deep);text-decoration:none}
+
+  /* 顶栏 */
+  header.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+  .brand img{width:30px;height:30px;border-radius:9px}
+  .top nav{display:flex;gap:18px;font-size:14px;color:var(--sub)}
+  .top nav a:hover{color:var(--mint-deep)}
+
+  /* 首屏 */
+  .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center;padding:38px 0 26px}
+  .hero .eyebrow{
+    display:inline-block;font-size:12px;color:var(--mint-deep);background:var(--mint-soft);
+    padding:4px 10px;border-radius:999px;margin-bottom:16px
+  }
+  h1{font-size:40px;line-height:1.18;letter-spacing:-.5px}
+  h1 span{color:var(--mint)}
+  .lede{margin-top:14px;color:var(--sub);font-size:16px;max-width:30em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:26px}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;background:var(--mint);color:#fff;
+    padding:13px 22px;border-radius:14px;font-weight:600;font-size:15px;
+    box-shadow:0 8px 22px rgba(16,185,129,.24); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(16,185,129,.3)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-weight:500}
+  .meta{margin-top:14px;font-size:12.5px;color:var(--sub);min-height:20px}
+  .meta b{color:var(--ink);font-weight:600}
+
+  .shot{display:grid;place-items:center}
+  .phone{
+    width:230px;aspect-ratio:9/19;border-radius:34px;background:#fff;
+    border:1px solid var(--line);box-shadow:0 24px 60px rgba(22,36,31,.12);
+    display:grid;place-content:center;gap:14px;padding:24px;text-align:center;
+  }
+  .phone img{width:86px;height:86px;border-radius:22px;margin:0 auto}
+  .phone .name{font-weight:700;font-size:17px}
+  .phone .tag{font-size:11.5px;color:var(--sub)}
+  .phone .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}
+  .phone .chips i{
+    font-style:normal;font-size:10.5px;color:var(--mint-deep);background:var(--mint-soft);
+    padding:2px 8px;border-radius:999px
+  }
+
+  /* 功能 */
+  .section{padding:34px 0}
+  .section h2{font-size:22px;letter-spacing:-.2px}
+  .section .sub{color:var(--sub);font-size:14px;margin-top:6px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{font-size:15.5px;display:flex;align-items:center;gap:8px}
+  .card h3 em{font-style:normal;font-size:19px}
+  .card p{color:var(--sub);font-size:13.5px;margin-top:8px}
+  .card ul{margin:10px 0 0 18px;color:var(--sub);font-size:13px}
+  .card li{margin:3px 0}
+
+  /* 更新日志 */
+  .release{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin-top:20px}
+  .release .rhead{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;justify-content:space-between}
+  .release .ver{font-weight:700;font-size:17px}
+  .release .when{font-size:12px;color:var(--sub)}
+  .notes{
+    margin-top:14px;font-size:13.5px;color:#3B4A45;white-space:pre-wrap;
+    max-height:260px;overflow:auto
+  }
+
+  /* 步骤 */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .step b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;background:var(--mint-soft);color:var(--mint-deep);font-size:12.5px;margin-bottom:10px}
+  .step p{font-size:13px;color:var(--sub)}
+
+  /* 边界 */
+  .limits{margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .limits table{width:100%;border-collapse:collapse;font-size:13px}
+  .limits th,.limits td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  .limits th{background:#FAFDFB;font-weight:600;color:var(--ink);white-space:nowrap}
+  .limits td{color:var(--sub)}
+  .limits tr:last-child td{border-bottom:none}
+
+  /* 免责 */
+  .legal{margin-top:18px;font-size:12.5px;color:var(--sub)}
+  .legal p{margin:6px 0}
+
+  footer{margin-top:40px;padding:26px 0 40px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;font-size:12.5px;color:var(--sub)}
+
+  @media (max-width:820px){
+    .hero{grid-template-columns:1fr;gap:26px;padding-top:18px}
+    .shot{order:-1}
+    .phone{width:190px}
+    h1{font-size:31px}
+    .grid,.steps{grid-template-columns:1fr}
+    .top nav{gap:12px;font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><img src="icon.png" alt="盒记图标">盒记 MintNote</div>
+    <nav>
+      <a href="https://github.com/Sashuishui/MintBox">源码</a>
+      <a href="https://github.com/Sashuishui/MintBox/releases">版本记录</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Android 13+ · 完全本地运行</span>
+      <h1>记账、下视频、转媒体<br>都在<span>这台手机</span>里</h1>
+      <p class="lede">一个不需要注册、没有云端、没有广告的安卓工作台。账本存本机 SQLite，下载和转换全部离线完成，只申请网络权限。</p>
+      <div class="cta">
+        <a class="btn" id="download" href="https://github.com/Sashuishui/MintBox/releases/latest">下载最新版 APK</a>
+        <a class="btn ghost" href="https://github.com/Sashuishui/MintBox">查看源码</a>
+      </div>
+      <div class="meta" id="meta">正在读取最新版本…</div>
+    </div>
+    <div class="shot">
+      <div class="phone">
+        <img src="icon.png" alt="盒记">
+        <div class="name">盒记</div>
+        <div class="tag">MintNote</div>
+        <div class="chips"><i>记账</i><i>下载</i><i>工具</i><i>媒体</i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>四块功能，一个 App</h2>
+    <p class="sub">不申请存储、相机、定位、通讯录等权限；保存文件走系统媒体库，系统自己管。</p>
+    <div class="grid">
+      <div class="card">
+        <h3><em>📒</em>记账</h3>
+        <p>多账户、收支转账、分类网格、月度统计与分类占比，账本可导出 CSV。</p>
+        <ul>
+          <li>现金 / 银行卡 / 电子钱包 / 信用卡</li>
+          <li>预算进度、每日柱状图</li>
+          <li>数据只在本机，换机靠导出</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><em>⬇️</em>视频下载</h3>
+        <p>B 站（含分 P）、抖音（视频与图文）、m3u8、直链，可选画质与音质。</p>
+        <ul>
+          <li>B 站分离音视频自动无损合并</li>
+          <li>抖音图文去水印、勾选图片</li>
+          <li>下载队列与断点提示</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><em>🎛</em>媒体工坊</h3>
+        <p>不装第三方播放器就能做的音视频处理，全部在本机完成。</p>
+        <ul>
+          <li>音视频分离、无损换容器</li>
+          <li>音频互转 M4A / OGG / WAV / AAC</li>
+          <li>图片互转、图片/文本转 PDF、PDF 转图</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3><em>🧰</em>离线工具箱</h3>
+        <p>八个小工具，随手就能用，不联网也能跑。</p>
+        <ul>
+          <li>二维码生成与识别</li>
+          <li>单位换算、日期计算、文本处理</li>
+          <li>贷款/油耗/身高体重、掷骰子</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>最新版本</h2>
+    <p class="sub">版本来自本仓库的 GitHub Releases，App 内也会自动检查更新。</p>
+    <div class="release">
+      <div class="rhead">
+        <div class="ver" id="rel-ver">—</div>
+        <div class="when" id="rel-when"></div>
+      </div>
+      <div class="notes" id="rel-notes">正在读取更新说明…</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>安装三步</h2>
+    <div class="steps">
+      <div class="step"><b>1</b><p>点上面的下载按钮，把 APK 存到手机（浏览器会提示“可能有害”，这是未上架应用的正常提示）。</p></div>
+      <div class="step"><b>2</b><p>在文件管理器里点开 APK，允许「安装未知应用」后继续。</p></div>
+      <div class="step"><b>3</b><p>安装完成直接打开，不需要注册或登录；升级时覆盖安装即可，账本数据不会丢。</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>能力边界（平台限制，不是 bug）</h2>
+    <div class="limits">
+      <table>
+        <tr><th>视频格式</th><td>只能无损换容器（MP4 / M4V / 3GP / WebM）。AVI / MKV / MOV / FLV 需要转码，本工程未内置 FFmpeg。</td></tr>
+        <tr><th>音频编码</th><td>输出 M4A / OGG / WAV / AAC。Android 平台没有 MP3 编码器，MP3 只能作为输入。</td></tr>
+        <tr><th>文档</th><td>图片 / 文本 → PDF 可用；Word / Excel / PPT → PDF 需要 Office 引擎，未实现。</td></tr>
+        <tr><th>平台解析</th><td>B 站 / 抖音解析依赖对方公开页面结构，随时可能失效。</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>说明与免责</h2>
+    <div class="legal">
+      <p>本应用全部功能均在本机运行。除下载功能需联网获取公开链接外，开发者不收集、不上传、不共享任何用户数据。</p>
+      <p>视频 / 图文下载仅用于个人已合法获得访问权限内容的本地离线备份。请自行遵守各平台用户协议与《中华人民共和国著作权法》等法律法规，不得用于二次传播、商业使用、付费内容规避或其他侵权场景。</p>
+      <p>使用本应用产生的一切后果由使用者自行承担，开发者不承担任何直接或间接责任。若权利人认为本仓库存在侵权内容，请联系作者，核实后及时处理。</p>
+      <p>本应用由「小庄」独立开发并免费提供，仅供个人学习、研究与交流使用，无任何商业行为。</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>© 2026 小庄　保留所有权利</span>
+    <span><a href="https://github.com/Sashuishui/MintBox">GitHub</a> · <a href="https://github.com/Sashuishui/MintBox/releases">Releases</a> · <a href="https://github.com/Sashuishui/MintBox/issues">反馈</a></span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var API = "https://api.github.com/repos/Sashuishui/MintBox/releases/latest";
+  var dl = document.getElementById("download");
+  var meta = document.getElementById("meta");
+  var verEl = document.getElementById("rel-ver");
+  var whenEl = document.getElementById("rel-when");
+  var notesEl = document.getElementById("rel-notes");
+
+  function size(b) {
+    if (!b) return "";
+    var mb = b / 1024 / 1024;
+    return mb >= 1 ? mb.toFixed(1) + " MB" : Math.round(b / 1024) + " KB";
+  }
+
+  fetch(API, { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function (rel) {
+      var tag = (rel.tag_name || "").replace(/^v/i, "");
+      var apk = (rel.assets || []).filter(function (a) {
+        return /\.apk$/i.test(a.name || "");
+      })[0];
+      if (apk) {
+        dl.href = apk.browser_download_url;
+        dl.textContent = "下载 v" + tag + " APK";
+      }
+      var date = (rel.published_at || "").slice(0, 10);
+      meta.innerHTML = "最新 <b>v" + tag + "</b>　·　" + (apk ? size(apk.size) : "") +
+        "　·　" + date + " 发布　·　Android 13 及以上";
+      verEl.textContent = "v" + tag;
+      whenEl.textContent = date + (apk ? " · " + size(apk.size) : "");
+      notesEl.textContent = rel.body || "本次更新未附说明。";
+    })
+    .catch(function () {
+      meta.textContent = "暂时读不到版本信息，可直接前往 Releases 页面下载。";
+      notesEl.textContent = "网络或接口受限，请点“版本记录”查看。";
+    });
+})();
+</script>
+</body>
+</html>

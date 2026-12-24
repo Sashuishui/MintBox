@@ -20,4 +20,14 @@ object Pref {
     var noWatermark: Boolean
         get() = sp.getBoolean("nowm", true)
         set(v) = sp.edit { putBoolean("nowm", v) }
+
+    /** 上次静默检查更新的时间戳 */
+    var lastUpdateCheck: Long
+        get() = sp.getLong("updCheck", 0L)
+        set(v) = sp.edit { putLong("updCheck", v) }
+
+    /** 用户主动跳过的版本号 */
+    var skipVersion: String
+        get() = sp.getString("updSkip", "").orEmpty()
+        set(v) = sp.edit { putString("updSkip", v) }
 }

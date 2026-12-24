@@ -3,6 +3,7 @@ package com.mintbox.app.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.mine.MineScreen
 import com.mintbox.app.ui.theme.Mint
 import com.mintbox.app.ui.theme.PageBg
+import com.mintbox.app.update.Update
 import com.mintbox.app.ui.tools.BmiTool
 import com.mintbox.app.ui.tools.DateTool
 import com.mintbox.app.ui.tools.DiceTool
@@ -157,12 +160,23 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
                         .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = item.second,
-                        contentDescription = item.first,
-                        tint = if (on) Mint else Color(0xFF9FB0A9),
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            imageVector = item.second,
+                            contentDescription = item.first,
+                            tint = if (on) Mint else Color(0xFF9FB0A9),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        // 「我的」页发现新版本时点个小圆点
+                        if (item.third == 3 && Update.latest != null) {
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFF26D5B))
+                            )
+                        }
+                    }
                     Text(
                         text = item.first,
                         fontSize = 11.sp,
