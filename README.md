@@ -1,6 +1,12 @@
 # 盒记 MintNote
 
+[![Release](https://img.shields.io/github/v/release/Sashuishui/MintBox?label=release)](https://github.com/Sashuishui/MintBox/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Sashuishui/MintBox/total)](https://github.com/Sashuishui/MintBox/releases)
+![Platform](https://img.shields.io/badge/Android-13%2B-3ddc84)
+
 一个纯本地运行的安卓工具应用：**记账 + 视频下载 + 媒体工坊 + 离线工具箱**。
+
+> **直接安装**：[下载最新版 APK](https://github.com/Sashuishui/MintBox/releases/latest)（Android 13 及以上，无需 root，无需登录）
 
 - 目标平台：Android 16（API 36），最低 Android 13（API 33）
 - 权限只有两个：`INTERNET`、`ACCESS_NETWORK_STATE`（仅下载功能使用）
