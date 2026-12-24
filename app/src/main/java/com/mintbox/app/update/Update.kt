@@ -47,6 +47,10 @@ object Update {
     var lastError by mutableStateOf("")
         private set
 
+    /** 主动检查后给界面的回执，如「已是最新版本」 */
+    var checkTip by mutableStateOf("")
+        private set
+
     fun versionName(c: Context): String = runCatching {
         c.packageManager.getPackageInfo(c.packageName, 0).versionName
     }.getOrNull() ?: "1.2.0"
@@ -61,8 +65,12 @@ object Update {
     suspend fun checkNow(c: Context) {
         checking = true
         lastError = ""
+        checkTip = ""
         runCatching { query(c) }
-            .onSuccess { Pref.lastUpdateCheck = System.currentTimeMillis() }
+            .onSuccess {
+                Pref.lastUpdateCheck = System.currentTimeMillis()
+                checkTip = if (latest == null) "已是最新版本 v${versionName(c)}" else ""
+            }
             .onFailure { lastError = it.message?.take(120) ?: "检查失败，请检查网络" }
         checking = false
     }

@@ -159,6 +159,9 @@ fun MineScreen() {
             if (Update.lastError.isNotBlank()) {
                 Text("检查失败：${Update.lastError}", fontSize = 10.sp, color = ExpenseC)
             }
+            if (newVer == null && Update.checkTip.isNotBlank()) {
+                Text(Update.checkTip, fontSize = 10.sp, color = MintDeep)
+            }
             HairLine()
             Text(
                 "更新包来自本仓库的 GitHub Releases，只在你点击后才下载；签名与本机一致才能覆盖安装，装完数据不会丢。",
