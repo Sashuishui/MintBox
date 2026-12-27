@@ -118,7 +118,9 @@ fun SegTabs(
                     s,
                     fontSize = 13.sp,
                     color = if (on) Ink else Sub,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         }
@@ -183,7 +185,8 @@ fun MintField(
     placeholder: String,
     modifier: Modifier = Modifier,
     singleLine: Boolean = true,
-    keyboard: KeyboardType = KeyboardType.Text
+    keyboard: KeyboardType = KeyboardType.Text,
+    maxLines: Int = if (singleLine) 1 else 6
 ) {
     OutlinedTextField(
         value = value,
@@ -191,6 +194,7 @@ fun MintField(
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder, color = Color(0xFFA7B6B0), fontSize = 14.sp) },
         singleLine = singleLine,
+        maxLines = maxLines,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(

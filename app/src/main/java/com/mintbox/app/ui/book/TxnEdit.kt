@@ -5,7 +5,6 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mintbox.app.Store
@@ -272,34 +272,44 @@ private fun CatCell(c: Category, on: Boolean, modifier: Modifier = Modifier, onC
             .clip(RoundedCornerShape(14.dp))
             .background(if (on) MintSoft else Color(0xFFF5F9F7))
             .clickable { onClick() }
-            .padding(vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(c.emoji, fontSize = 17.sp)
         Spacer(Modifier.height(3.dp))
-        Text(c.name, fontSize = 11.sp, color = if (on) MintDeep else Sub, maxLines = 1)
+        Text(c.name, fontSize = 11.sp, color = if (on) MintDeep else Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun AccChips(accounts: List<AccountRow>, selected: Long, onSelect: (Long) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        accounts.take(4).forEach { row ->
-            val on = row.account.id == selected
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) MintSoft else Color(0xFFF5F9F7))
-                    .clickable { onSelect(row.account.id) }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(accountEmoji(row.account.type), fontSize = 15.sp)
-                Spacer(Modifier.height(2.dp))
-                Text(row.account.name, fontSize = 11.sp, color = if (on) MintDeep else Sub, maxLines = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        accounts.chunked(4).forEach { rowAccs ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowAccs.forEach { row ->
+                    val on = row.account.id == selected
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (on) MintSoft else Color(0xFFF5F9F7))
+                            .clickable { onSelect(row.account.id) }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(accountEmoji(row.account.type), fontSize = 15.sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            row.account.name,
+                            fontSize = 11.sp,
+                            color = if (on) MintDeep else Sub,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                repeat(4 - rowAccs.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
-    Box(Modifier.height(0.dp))
 }

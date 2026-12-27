@@ -33,7 +33,7 @@ object Repo {
                    - IFNULL((SELECT SUM(t.amount) FROM txn t WHERE t.kind='transfer' AND t.account_id=a.id),0)
                    AS balance
             FROM account a $where
-            ORDER BY a.sort, a.id
+            ORDER BY a.archived, a.sort, a.id
         """.trimIndent()
         val out = mutableListOf<AccountRow>()
         rdb().rawQuery(sql, null).use { c ->
@@ -65,16 +65,22 @@ object Repo {
         }
 
     /** 有流水的账户归档，没有流水直接删 */
-    suspend fun removeAccount(id: Long) = withContext(Dispatchers.IO) {
+    suspend fun removeAccount(id: Long): Boolean = withContext(Dispatchers.IO) {
         val has = rdb().rawQuery(
             "SELECT COUNT(*) FROM txn WHERE account_id=? OR to_account_id=?",
             arrayOf(id.toString(), id.toString())
         ).use { c -> if (c.moveToFirst()) c.getLong(0) else 0L }
         if (has > 0L) {
             wdb().execSQL("UPDATE account SET archived=1 WHERE id=?", arrayOf<Any>(id))
+            true
         } else {
             wdb().delete("account", "id=?", arrayOf(id.toString()))
+            false
         }
+    }
+
+    suspend fun restoreAccount(id: Long) = withContext(Dispatchers.IO) {
+        wdb().execSQL("UPDATE account SET archived=0 WHERE id=?", arrayOf<Any>(id))
     }
 
     // ---------------- 分类 ----------------
@@ -239,14 +245,14 @@ object Repo {
         out
     }
 
-    /** 本月每日支出，key = 日 */
-    suspend fun dailyExpense(key: String): Map<Int, Long> = withContext(Dispatchers.IO) {
+    /** 本月每日汇总，kind 区分支出/收入，返回 日 -> 金额（分） */
+    suspend fun dailyExpense(key: String, kind: String = KIND_EXPENSE): Map<Int, Long> = withContext(Dispatchers.IO) {
         val s = Dates.monthStart(key)
         val e = Dates.monthEnd(key)
         val map = mutableMapOf<Int, Long>()
         rdb().rawQuery(
             "SELECT date, amount FROM txn WHERE kind=? AND date>=? AND date<?",
-            arrayOf(KIND_EXPENSE, s.toString(), e.toString())
+            arrayOf(kind, s.toString(), e.toString())
         ).use { c ->
             while (c.moveToNext()) {
                 val d = c.getLong(0)
@@ -345,12 +351,36 @@ object Repo {
     suspend fun planImport(o: ParseOutcome): ImportPlan = withContext(Dispatchers.IO) {
         // 按「指纹 -> 已有条数」比对，同一分钟两笔一模一样的账也能各留一份，
         // 而整份文件再导一次则全部判为重复
-        val existing = mutableMapOf<String, Int>()
+        val stored = mutableMapOf<String, Int>()
         rdb().rawQuery(
             "SELECT import_hash, COUNT(*) FROM txn WHERE import_hash IS NOT NULL GROUP BY import_hash",
             null
         ).use { c ->
-            while (c.moveToNext()) c.getString(0)?.let { existing[it] = c.getInt(1) }
+            while (c.moveToNext()) c.getString(0)?.let { stored[it] = c.getInt(1) }
+        }
+        // 手工记的账没有 import_hash 列，按字段实时算一份指纹，两者取较大值合并计数，
+        // 保证「导出的 CSV 再导回来」对手工账和导入账都 100% 跳过
+        val accMap = mutableMapOf<Long, String>()
+        rdb().rawQuery("SELECT id,name FROM account", null).use { c ->
+            while (c.moveToNext()) accMap[c.getLong(0)] = c.getString(1)
+        }
+        val computed = mutableMapOf<String, Int>()
+        rdb().rawQuery("SELECT date,kind,amount,account_id,to_account_id,note FROM txn", null).use { c ->
+            while (c.moveToNext()) {
+                val d = c.getLong(0)
+                val k = c.getString(1) ?: continue
+                val amt = c.getLong(2)
+                val an = accMap[c.getLong(3)] ?: ""
+                val toId = c.isNull(4)
+                val tan = if (toId) "" else (accMap[c.getLong(4)] ?: "")
+                val nt = (c.getString(5) ?: "").trim()
+                val h = BillParser.hashOf(d, k, amt, an.trim(), tan.trim(), nt)
+                computed[h] = (computed[h] ?: 0) + 1
+            }
+        }
+        val existing = mutableMapOf<String, Int>()
+        (stored.keys + computed.keys).forEach { h ->
+            existing[h] = maxOf(stored[h] ?: 0, computed[h] ?: 0)
         }
         val catKeys = mutableSetOf<String>()
         rdb().rawQuery("SELECT kind,name FROM category", null).use { c ->
@@ -461,6 +491,10 @@ object Repo {
     }
 
     suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
+        fun q(v: String): String {
+            val clean = v.replace("\r", " ").replace("\n", " ")
+            return if (clean.contains(',') || clean.contains('"')) "\"" + clean.replace("\"", "\"\"") + "\"" else clean
+        }
         val sb = StringBuilder()
         sb.append("日期,类型,分类,金额(元),账户,目标账户,备注\n")
         rdb().rawQuery(
@@ -469,13 +503,13 @@ object Repo {
         ).use { c ->
             while (c.moveToNext()) {
                 val row = mapTxn(c)
-                sb.append(Dates.full(row.date)).append(',')
-                sb.append(kindLabel(row.kind)).append(',')
-                sb.append(row.categoryName.ifEmpty { "-" }).append(',')
+                sb.append(q(java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.CHINA).format(java.util.Date(row.date)))).append(',')
+                sb.append(q(kindLabel(row.kind))).append(',')
+                sb.append(q(row.categoryName)).append(',')
                 sb.append(String.format(Locale.CHINA, "%.2f", row.amount / 100.0)).append(',')
-                sb.append(row.accountName.ifEmpty { "-" }).append(',')
-                sb.append(row.toAccountName.ifEmpty { "-" }).append(',')
-                sb.append((row.note ?: "").replace(",", "，").replace("\n", " "))
+                sb.append(q(row.accountName)).append(',')
+                sb.append(q(row.toAccountName)).append(',')
+                sb.append(q(row.note ?: ""))
                 sb.append('\n')
             }
         }

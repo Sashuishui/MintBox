@@ -1,5 +1,14 @@
 package com.mintbox.app.ui.book
 
+import kotlinx.coroutines.launch
+import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.MintDeep
+import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.HairLine
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,16 +56,20 @@ import com.mintbox.app.ui.theme.Sub
 
 @Composable
 fun StatsScreen(back: () -> Unit) {
+    val scope = rememberCoroutineScope()
     var month by remember { mutableStateOf(Dates.monthKey()) }
     var kind by remember { mutableStateOf(0) }
     var cats by remember { mutableStateOf(emptyList<CatSum>()) }
     var daily by remember { mutableStateOf(mapOf<Int, Long>()) }
     var stat by remember { mutableStateOf(MonthStat(0, 0)) }
+    var budget by remember { mutableStateOf(0L) }
+    var editBudget by remember { mutableStateOf(false) }
 
     LaunchedEffect(Store.rev, month, kind) {
         val k = if (kind == 0) KIND_EXPENSE else KIND_INCOME
         cats = Repo.catSum(month, k)
-        daily = Repo.dailyExpense(month)
+        daily = Repo.dailyExpense(month, k)
+        budget = Repo.budget(month)
         stat = Repo.monthStat(month)
     }
 
@@ -74,7 +87,7 @@ fun StatsScreen(back: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", fontSize = 22.sp, color = Sub, modifier = Modifier.clickable { month = Dates.shiftMonth(month, -1) }.padding(8.dp))
-            Text(month, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(month, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             Text("›", fontSize = 22.sp, color = Sub, modifier = Modifier.clickable { month = Dates.shiftMonth(month, 1) }.padding(8.dp))
         }
 
@@ -89,6 +102,22 @@ fun StatsScreen(back: () -> Unit) {
                 color = Ink
             )
             Text("共 ${cats.size} 个分类", fontSize = 11.sp, color = Sub)
+            if (kind == 0) {
+            HairLine()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("本月预算", fontSize = 12.sp, color = Sub)
+                    Text(if (budget > 0) "¥ ${Money.group(budget)}" else "未设置", fontSize = 13.sp, color = Ink, fontWeight = FontWeight.Medium)
+                }
+                Text(
+                    if (budget > 0) "修改" else "设置",
+                    fontSize = 12.sp,
+                    color = MintDeep,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MintSoft)
+                        .clickable { editBudget = true }.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            }
         }
 
         // 分类占比
@@ -126,19 +155,21 @@ fun StatsScreen(back: () -> Unit) {
 
         // 每日趋势
         CardBox {
-            Text("每日支出", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            if (daily.isEmpty()) {
+            Text(if (kind == 0) "每日支出趋势" else "每日收入趋势", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            if (daily.values.sum() == 0L) {
                 EmptyBox("没有数据")
             } else {
+                val cal = java.util.Calendar.getInstance().apply { timeInMillis = Dates.monthStart(month) }
+                val dayCount = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+                val midDay = (dayCount + 1) / 2
                 Row(
-                    Modifier.fillMaxWidth().height(96.dp),
+                    Modifier.fillMaxWidth().height(110.dp),
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    val days = 1..31
-                    days.forEach { d ->
+                    (1..dayCount).forEach { d ->
                         val v = daily[d] ?: 0L
-                        val h = (v.toFloat() / maxDaily * 80f).coerceAtLeast(if (v > 0) 3f else 1f)
+                        val h = (v.toFloat() / maxDaily * 92f).coerceAtLeast(if (v > 0) 4f else 1f)
                         Box(
                             Modifier
                                 .weight(1f)
@@ -148,15 +179,40 @@ fun StatsScreen(back: () -> Unit) {
                         )
                     }
                 }
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("1日", fontSize = 10.sp, color = Sub)
-                    Spacer(Modifier.weight(1f))
-                    Text("31日", fontSize = 10.sp, color = Sub)
+                    Text("${midDay}日", fontSize = 10.sp, color = Sub)
+                    Text("${dayCount}日", fontSize = 10.sp, color = Sub)
                 }
             }
         }
 
         Spacer(Modifier.height(18.dp))
-        Spacer(Modifier.width(1.dp))
+    }
+
+    if (editBudget) {
+        var input by remember { mutableStateOf(if (budget > 0) Money.plain(budget) else "") }
+        AlertDialog(
+            onDismissRequest = { editBudget = false },
+            title = { Text("设置 ${month} 预算", fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("用于首页显示本月预算进度条", fontSize = 11.sp, color = Sub)
+                    MintField(input, { input = it }, "金额（元），留空或填 0 取消")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val cents = Money.parse(input) ?: 0L
+                    if (cents < 0L) return@TextButton
+                    scope.launch {
+                        Repo.setBudget(month, cents)
+                        budget = cents
+                        editBudget = false
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { editBudget = false }) { Text("取消", color = Sub) } }
+        )
     }
 }

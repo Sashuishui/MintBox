@@ -1,5 +1,7 @@
 package com.mintbox.app.ui.download
 
+import com.mintbox.app.ui.kit.HairLine
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.ClipboardManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -365,7 +367,18 @@ fun DownloadScreen() {
                     }
                 }
 
-                PrimaryButton("开始下载") { startDownload() }
+                val canDl = when {
+                    mode == 0 -> m.videos.getOrNull(vIndex) != null
+                    mode == 1 -> m.audios.getOrNull(aIndex) != null
+                    else -> picked.isNotEmpty()
+                }
+                if (!canDl) {
+                    Text(
+                        if (mode == 2) "还没勾选任何图片，点上面的图选一下" else "当前选项没有可下载的流，换个选项试试",
+                        fontSize = 11.sp, color = ExpenseC
+                    )
+                }
+                PrimaryButton("开始下载", enabled = canDl) { startDownload() }
             }
         }
 
@@ -384,7 +397,10 @@ fun DownloadScreen() {
             if (tasks.isEmpty()) {
                 EmptyBox("还没有下载任务", "📥")
             } else {
-                tasks.forEach { TaskRow(it) }
+                tasks.forEachIndexed { i, t ->
+                    TaskRow(t)
+                    if (i != tasks.lastIndex) HairLine()
+                }
             }
         }
         Text(
@@ -405,13 +421,15 @@ private fun TaskRow(t: DTask) {
                 fontSize = 12.sp,
                 color = Ink,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
             val label = when (t.state) {
                 TaskState.QUEUED -> "排队"
                 TaskState.RUNNING -> "${(t.progress * 100).toInt()}%"
                 TaskState.DONE -> "完成"
-                TaskState.ERROR -> "失败"
+                TaskState.ERROR -> if (t.detail == "已取消") "已取消" else "失败"
             }
             Text(
                 label,
@@ -420,11 +438,21 @@ private fun TaskRow(t: DTask) {
                     TaskState.DONE -> Mint
                     TaskState.ERROR -> ExpenseC
                     else -> Sub
-                },
-                modifier = Modifier.clickable(enabled = t.state == TaskState.RUNNING) {
-                    DownloadCenter.cancel(t.id)
                 }
             )
+            if (t.state == TaskState.RUNNING || t.state == TaskState.QUEUED) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "取消",
+                    fontSize = 11.sp,
+                    color = ExpenseC,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFFDF0EF))
+                        .clickable { DownloadCenter.cancel(t.id) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
         }
         LinearProgressIndicator(
             progress = { if (t.state == TaskState.DONE) 1f else t.progress },

@@ -1,18 +1,29 @@
 package com.mintbox.app.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
@@ -23,6 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,6 +45,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mintbox.app.ui.book.AccountsScreen
@@ -43,6 +61,7 @@ import com.mintbox.app.ui.download.DownloadScreen
 import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.mine.MineScreen
 import com.mintbox.app.ui.theme.Mint
+import com.mintbox.app.ui.theme.Sub
 import com.mintbox.app.ui.theme.PageBg
 import com.mintbox.app.update.Update
 import com.mintbox.app.ui.tools.BmiTool
@@ -55,6 +74,7 @@ import com.mintbox.app.ui.tools.QrTool
 import com.mintbox.app.ui.tools.TextTool
 import com.mintbox.app.ui.tools.ToolsScreen
 import com.mintbox.app.ui.tools.UnitTool
+import kotlin.math.roundToInt
 
 sealed class Route(val tab: Int, val showBar: Boolean = true) {
     data object BookHome : Route(0)
@@ -149,45 +169,91 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
         Triple("工具", Icons.Filled.Build, 2),
         Triple("我的", Icons.Filled.Person, 3)
     )
+
+    // 色块位置（单位：第几格），只有滑动动画真正结束才把 settledTab 改成目标页，
+    // 这样图标和文字颜色严格在胶囊到位之后才变
+    val anim = remember { Animatable(selected.toFloat()) }
+    var settledTab by remember { mutableStateOf(selected) }
+    LaunchedEffect(selected) {
+        anim.animateTo(
+            targetValue = selected.toFloat(),
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        )
+        settledTab = selected
+    }
+
     Column(Modifier.fillMaxWidth().background(Color.White)) {
         HairLine()
-        Row(
+        Box(
             Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(vertical = 6.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            items.forEach { item ->
-                val on = item.third == selected
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .clickable { onSelect(item.third) }
-                        .padding(vertical = 4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(contentAlignment = Alignment.TopEnd) {
-                        Icon(
-                            imageVector = item.second,
-                            contentDescription = item.first,
-                            tint = if (on) Mint else Color(0xFF9FB0A9),
-                            modifier = Modifier.size(22.dp)
-                        )
-                        // 「我的」页发现新版本时点个小圆点
-                        if (item.third == 3 && Update.latest != null) {
-                            Box(
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(Color(0xFFF1F7F4))
+                    .padding(4.dp)
+            ) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val slotW = maxWidth / items.size
+                    val slotPx = with(LocalDensity.current) { slotW.toPx() }
+
+                    // 滑动的胶囊色块
+                    Box(
+                        Modifier
+                            .offset { IntOffset((anim.value * slotPx).roundToInt(), 0) }
+                            .width(slotW)
+                            .fillMaxHeight()
+                            .padding(horizontal = 2.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(Mint)
+                    )
+
+                    // 前景图标与文字
+                    Row(Modifier.fillMaxSize()) {
+                        items.forEach { item ->
+                            val on = item.third == settledTab
+                            Column(
                                 Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFF26D5B))
-                            )
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(percent = 50))
+                                    .clickable { onSelect(item.third) },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(contentAlignment = Alignment.TopEnd) {
+                                    Icon(
+                                        imageVector = item.second,
+                                        contentDescription = item.first,
+                                        tint = if (on) Color.White else Sub,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    // 「我的」页发现新版本时点个小圆点
+                                    if (item.third == 3 && Update.latest != null) {
+                                        Box(
+                                            Modifier
+                                                .offset(x = 4.dp, y = (-2).dp)
+                                                .size(7.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFF26D5B))
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = item.first,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (on) Color.White else Sub
+                                )
+                            }
                         }
                     }
-                    Text(
-                        text = item.first,
-                        fontSize = 11.sp,
-                        color = if (on) Mint else Color(0xFF9FB0A9)
-                    )
                 }
             }
         }

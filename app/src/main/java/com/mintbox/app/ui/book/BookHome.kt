@@ -1,5 +1,6 @@
 package com.mintbox.app.ui.book
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -180,7 +181,7 @@ fun BookHome(go: (Route) -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         EmojiAvatar(accountEmoji(row.account.type), 26, Color(0xFFF1F7F4))
                         Spacer(Modifier.width(6.dp))
-                        Text(row.account.name, fontSize = 12.sp, color = Sub)
+                        Text(row.account.name, fontSize = 12.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
                         "¥ ${Money.group(row.balance)}",
@@ -252,15 +253,19 @@ fun TxnItem(t: TxnRow, onClick: (() -> Unit)? = null) {
                 else t.categoryName.ifBlank { "未分类" },
                 fontSize = 14.sp,
                 color = Ink,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 buildString {
                     append(Dates.day(t.date))
                     append(" ")
                     append(Dates.hm(t.date))
-                    append(" · ")
-                    append(t.accountName)
+                    if (t.kind != KIND_TRANSFER) {
+                        append(" · ")
+                        append(t.accountName)
+                    }
                     if (!t.note.isNullOrBlank()) {
                         append(" · ")
                         append(t.note)
@@ -268,9 +273,11 @@ fun TxnItem(t: TxnRow, onClick: (() -> Unit)? = null) {
                 },
                 fontSize = 11.sp,
                 color = Sub,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
+        Spacer(Modifier.width(8.dp))
         Text(
             when (t.kind) {
                 KIND_EXPENSE -> "-${Money.plain(t.amount)}"

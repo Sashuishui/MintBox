@@ -11,6 +11,7 @@ import com.mintbox.app.core.safeName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
@@ -57,14 +58,11 @@ object DownloadCenter {
     }
 
     fun cancel(id: Long) {
-        val job = jobs[id] ?: return
-        if (job.isActive) {
-            job.cancel()
-            tasks.firstOrNull { it.id == id }?.apply {
-                state = TaskState.ERROR
-                detail = "已取消"
-            }
-        }
+        val t = tasks.firstOrNull { it.id == id } ?: return
+        if (t.state != TaskState.RUNNING && t.state != TaskState.QUEUED) return
+        jobs[id]?.cancel()
+        t.state = TaskState.ERROR
+        t.detail = "已取消"
     }
 
     fun clearFinished() {
@@ -78,6 +76,7 @@ object DownloadCenter {
             task.detail = "连接中…"
             if (req.isHls) {
                 Hls.download(req.url, req.headers, tmp) { p ->
+                    if (jobs[task.id]?.isActive == false) throw kotlinx.coroutines.CancellationException("已取消")
                     task.progress = p
                     task.detail = "下载中 ${(p * 100).toInt()}%"
                 }
@@ -87,16 +86,21 @@ object DownloadCenter {
                     task.detail = if (p > 0f) "下载中 ${(p * 100).toInt()}%  $msg" else "下载中 $msg"
                 }
             }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             task.detail = "写入相册…"
             task.savedTo = Saver.save(task.fileName, req.mime, req.kind, tmp)
             tmp.delete()
             task.progress = 1f
             task.state = TaskState.DONE
             task.detail = "已完成"
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            tmp.delete()
+            task.state = TaskState.ERROR
+            task.detail = "已取消"
         } catch (e: Exception) {
             tmp.delete()
             task.state = TaskState.ERROR
-            task.detail = e.message?.take(80) ?: "下载失败"
+            task.detail = if (jobs[task.id]?.isActive == false) "已取消" else (e.message?.take(80) ?: "下载失败")
         } finally {
             jobs.remove(task.id)
         }
@@ -133,6 +137,7 @@ object DownloadCenter {
                 task.progress = 0.45f + p * 0.45f
                 task.detail = "音频轨 ${(p * 100).toInt()}%  $msg"
             }
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
             task.detail = "合并中（无损封装）…"
             task.progress = 0.92f
 
@@ -149,9 +154,12 @@ object DownloadCenter {
             }
             task.progress = 1f
             task.state = TaskState.DONE
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            task.state = TaskState.ERROR
+            task.detail = "已取消"
         } catch (e: Exception) {
             task.state = TaskState.ERROR
-            task.detail = e.message?.take(80) ?: "下载失败"
+            task.detail = if (jobs[task.id]?.isActive == false) "已取消" else (e.message?.take(80) ?: "下载失败")
         } finally {
             vTmp.delete()
             aTmp.delete()

@@ -154,9 +154,18 @@ fun QrTool(back: () -> Unit) {
             MintField(text, { text = it }, "输入文字或网址", singleLine = false)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallAction("生成") {
-                    if (text.isBlank()) msg = "先输入内容" else {
-                        qr = makeQr(text)
-                        msg = ""
+                    if (text.isBlank()) {
+                        msg = "先输入内容"
+                    } else {
+                        scope.launch {
+                            val bmp = withContext(Dispatchers.Default) {
+                                runCatching { makeQr(text) }.getOrNull()
+                            }
+                            if (bmp == null) msg = "内容太长，二维码放不下，建议控制在 400 字以内" else {
+                                qr = bmp
+                                msg = ""
+                            }
+                        }
                     }
                 }
                 SmallAction("保存到相册") {
@@ -372,7 +381,7 @@ private fun RadixBody() {
     var msg by remember { mutableStateOf("") }
 
     val cleaned = cleanDigits(raw)
-    val value: BigInteger? = cleaned?.let { toDecimal(it.first, src) }
+    val value: BigInteger? = cleaned?.let { toDecimal(it.first, src)?.let { v -> if (it.second) v.negate() else v } }
 
     CardBox {
         MintField(raw, { raw = it }, "输入数字，如 1010 / ff / 0x1F")
@@ -416,12 +425,21 @@ private fun RadixBody() {
             Text("查看换算到哪个进制的步骤", fontSize = 11.sp, color = Sub)
             val targets = radixBases.filter { it != src }
             val idx = targets.indexOf(stepBase).let { if (it < 0) 0 else it }
+            val effTarget = targets[idx]
             PillRow(targets.map { "$it 进制" }, idx) { stepBase = targets[it] }
 
-            val steps = if (stepBase == 10) {
-                weightedSteps(cleaned!!.first, src, v)
+            val neg = v.signum() < 0
+            val absV = v.abs()
+            val steps = if (effTarget == 10) {
+                val baseSteps = weightedSteps(cleaned!!.first, src, absV)
+                if (neg) baseSteps.dropLast(1) + "= -$absV" else baseSteps
             } else {
-                listOf("先把 $src 进制按权展开成十进制：${v}") + divideSteps(v, stepBase)
+                val head = listOf("先把 $src 进制展开成绝对值 $absV（最后结果带负号）：")
+                val divSteps = divideSteps(absV, effTarget).map { line ->
+                    if (neg && line.startsWith("余数自下往上读 → ")) "余数自下往上读 → -" + line.substringAfter("余数自下往上读 → ")
+                    else line
+                }
+                head + divSteps
             }
             steps.forEach { line ->
                 Text(line, fontSize = 11.sp, color = Sub)
@@ -479,7 +497,12 @@ fun DateTool(back: () -> Unit) {
             Text("日期推算", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text(Dates.full(base).take(10), fontSize = 13.sp, color = Ink, modifier = Modifier.clickable { pick(base) { base = it } })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MintField(days, { days = it }, "天数，可为负", keyboard = KeyboardType.Number)
+                MintField(
+                    days,
+                    { input -> days = input.filterIndexed { i, ch -> ch.isDigit() || (ch == '-' && i == 0) } },
+                    "天数，可为负",
+                    keyboard = KeyboardType.Text
+                )
             }
             ResultText(Dates.full(target))
             Hint("正数往后推，负数往前推")
@@ -563,10 +586,14 @@ fun LoanTool(back: () -> Unit) {
         CardBox {
             Text(if (type == 0) "每月月供" else "首月月供", fontSize = 12.sp, color = Sub)
             ResultText("¥ ${String.format(Locale.CHINA, "%,.2f", monthly)}")
-            Hint(
-                if (type == 0) "总利息 ¥${String.format(Locale.CHINA, "%,.0f", totalInterest)} · 还款总额 ¥${String.format(Locale.CHINA, "%,.0f", p + totalInterest)}"
-                else "每月递减约 ¥${String.format(Locale.CHINA, "%.2f", p / n * r)} · 总利息 ¥${String.format(Locale.CHINA, "%,.0f", totalInterest)}"
-            )
+            if (n <= 0 || p <= 0) {
+                Hint("请把贷款金额和年限填成大于 0 的数")
+            } else {
+                Hint(
+                    if (type == 0) "总利息 ¥${String.format(Locale.CHINA, "%,.0f", totalInterest)} · 还款总额 ¥${String.format(Locale.CHINA, "%,.0f", p + totalInterest)}"
+                    else "每月递减约 ¥${String.format(Locale.CHINA, "%.2f", p / n * r)} · 总利息 ¥${String.format(Locale.CHINA, "%,.0f", totalInterest)}"
+                )
+            }
             Hint("按商业贷款、按月计息估算，实际以银行为准")
         }
     }

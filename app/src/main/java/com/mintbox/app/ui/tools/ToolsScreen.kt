@@ -1,5 +1,7 @@
 package com.mintbox.app.ui.tools
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +53,7 @@ fun ToolsScreen(go: (Route) -> Unit) {
         ToolGrid(
             listOf(
                 ToolItem("🔳", "二维码", "生成 / 从相册识别", Route.ToolQr),
-                ToolItem("📐", "单位换算", "长度 重量 面积 存储 进制（含步骤）", Route.ToolUnit),
+                ToolItem("📐", "单位换算", "长度 重量 存储 进制", Route.ToolUnit),
                 ToolItem("🧰", "媒体工坊", "音视频分离 · 格式互转", Route.ToolMedia),
                 ToolItem("📅", "日期计算", "间隔天数 / 推算日期", Route.ToolDate),
                 ToolItem("✂️", "文本工具", "去重 去空行 大小写 Base64", Route.ToolText)
@@ -74,11 +76,15 @@ fun ToolsScreen(go: (Route) -> Unit) {
 @Composable
 private fun ToolGrid(items: List<ToolItem>, go: (Route) -> Unit) {
     items.chunked(2).forEach { rowItems ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             rowItems.forEach { item ->
                 Column(
                     Modifier
                         .weight(1f)
+                        .fillMaxHeight()
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White)
                         .clickable { go(item.route) }
@@ -87,7 +93,7 @@ private fun ToolGrid(items: List<ToolItem>, go: (Route) -> Unit) {
                 ) {
                     Text(item.emoji, fontSize = 20.sp)
                     Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink)
-                    Text(item.desc, fontSize = 10.sp, color = Sub, maxLines = 2)
+                    Text(item.desc, fontSize = 10.sp, color = Sub, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
             if (rowItems.size == 1) Spacer(Modifier.weight(1f))

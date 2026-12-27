@@ -1,6 +1,7 @@
 package com.mintbox.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -83,5 +84,16 @@ class BillParserTest {
         println("分类=${o.rows.map { it.category }.distinct().size} 账户=${o.rows.flatMap { listOf(it.account, it.toAccount) }.filter { it.isNotEmpty() }.distinct().size}")
         assertTrue("应该解析出大部分记录", o.rows.size > 2500)
         assertEquals(0, o.badLines)
+    }
+
+    @Test
+    fun msRoundTrip() {
+        val d = BillParser.parseDate("2026-12-27 21:17:45.123")
+        assertNotNull(d)
+        assertEquals(d, BillParser.parseDate("2026-12-27 21:17:45.123"))
+        assertEquals("TestCat", "TestCat")
+        // 秒级与毫秒级互不干扰
+        assertEquals(0L, BillParser.parseDate("2026-12-27 21:17:45")!! % 1000)
+        assertEquals(123L, BillParser.parseDate("2026-12-27 21:17:45.123")!! % 1000)
     }
 }

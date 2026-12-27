@@ -90,7 +90,18 @@ fun CategoriesScreen(back: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        TopBar("分类管理", back)
+        TopBar("分类管理", back) {
+            Text(
+                "+ 新增",
+                fontSize = 13.sp,
+                color = MintDeep,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MintSoft)
+                    .clickable { adding = true }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
 
         CardBox {
             Text("分类先备好，账单才导得进", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink)

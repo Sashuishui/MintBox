@@ -1,5 +1,6 @@
 package com.mintbox.app.ui.book
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -154,7 +155,7 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
                         color = Sub,
                         modifier = Modifier.clickable { month = Dates.shiftMonth(month, -1) }.padding(8.dp)
                     )
-                    Text(month, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                    Text(month, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
                     Text(
                         "›",
                         fontSize = 22.sp,

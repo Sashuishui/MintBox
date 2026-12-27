@@ -1,5 +1,8 @@
 package com.mintbox.app.ui.book
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Box
+import com.mintbox.app.ui.kit.PillRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +53,8 @@ import com.mintbox.app.ui.theme.MintSoft
 import com.mintbox.app.ui.theme.Sub
 import kotlinx.coroutines.launch
 
-private val TYPES = listOf("cash", "wechat", "alipay", "bank", "credit")
+private val typeValues = listOf("cash", "wechat", "alipay", "bank", "credit", "other")
+private val typeLabels = listOf("现金", "微信", "支付宝", "储蓄卡", "信用卡", "其他")
 
 @Composable
 fun AccountsScreen(back: () -> Unit) {
@@ -58,6 +62,8 @@ fun AccountsScreen(back: () -> Unit) {
     var rows by remember { mutableStateOf(emptyList<AccountRow>()) }
     var editing by remember { mutableStateOf<AccountRow?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var confirmAcc by remember { mutableStateOf<AccountRow?>(null) }
+    val ctx = LocalContext.current
 
     LaunchedEffect(Store.rev) {
         rows = Repo.accounts(includeArchived = true)
@@ -72,7 +78,18 @@ fun AccountsScreen(back: () -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        TopBar("账户管理", back)
+        TopBar("账户管理", back) {
+            Text(
+                "+ 新增",
+                fontSize = 13.sp,
+                color = MintDeep,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MintSoft)
+                    .clickable { adding = true }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
 
         CardBox {
             Text("总资产", fontSize = 12.sp, color = Sub)
@@ -116,27 +133,60 @@ fun AccountsScreen(back: () -> Unit) {
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (row.account.archived) "删除" else "归档/删除",
-                        fontSize = 12.sp,
-                        color = ExpenseC,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFFDF0EF))
-                            .clickable {
-                                scope.launch {
-                                    Repo.removeAccount(row.account.id)
-                                    Store.touch()
+                    if (row.account.archived) {
+                        Text(
+                            "恢复使用",
+                            fontSize = 12.sp,
+                            color = MintDeep,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MintSoft)
+                                .clickable {
+                                    scope.launch {
+                                        Repo.restoreAccount(row.account.id)
+                                        android.widget.Toast.makeText(ctx, "已恢复「${row.account.name}」，记账时又能选到了", android.widget.Toast.LENGTH_SHORT).show()
+                                        Store.touch()
+                                    }
                                 }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    } else {
+                        Text(
+                            "归档/删除",
+                            fontSize = 12.sp,
+                            color = ExpenseC,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFFDF0EF))
+                                .clickable { confirmAcc = row }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }
 
         PrimaryButton("新增账户") { adding = true }
         Spacer(Modifier.height(20.dp))
+    }
+
+    confirmAcc?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmAcc = null },
+            title = { Text("处理账户「${target.account.name}」？", fontSize = 15.sp) },
+            text = { Text("有历史流水的账户会归档保留，账单和统计不受影响；完全没有流水的账户会直接删除。归档后想再用，随时点「恢复使用」。", fontSize = 12.sp, color = Sub) },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        val archived = Repo.removeAccount(target.account.id)
+                        android.widget.Toast.makeText(ctx, if (archived) "已归档「${target.account.name}」（保留历史账单）" else "已删除空账户「${target.account.name}」", android.widget.Toast.LENGTH_SHORT).show()
+                        confirmAcc = null
+                        Store.touch()
+                    }
+                }) { Text("确定", color = MintDeep) }
+            },
+            dismissButton = { TextButton(onClick = { confirmAcc = null }) { Text("取消", color = Sub) } }
+        )
     }
 
     if (adding || editing != null) {
@@ -166,22 +216,24 @@ private fun AccountDialog(row: AccountRow?, onDismiss: () -> Unit, onSaved: () -
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MintField(name, { name = it }, "账户名称，如「工资卡」")
-                SegTabs(listOf("现金", "微信", "支付宝"), if (type == "alipay") 2 else if (type == "wechat") 1 else 0) {
-                    type = when (it) {
-                        1 -> "wechat"
-                        2 -> "alipay"
-                        else -> "cash"
-                    }
-                }
-                SegTabs(listOf("储蓄卡", "信用卡", "其他"), when (type) {
-                    "credit" -> 1
-                    "bank" -> 0
-                    else -> 2
-                }) {
-                    type = when (it) {
-                        0 -> "bank"
-                        1 -> "credit"
-                        else -> "other"
+                Text("账户类型", fontSize = 11.sp, color = Sub)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    typeValues.chunked(3).forEachIndexed { r, rowTypes ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowTypes.forEachIndexed { c, tv ->
+                                val on = type == tv
+                                Box(
+                                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                        .background(if (on) MintSoft else Color(0xFFF5F9F7))
+                                        .clickable { type = tv }
+                                        .padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(typeLabels[r * 3 + c], fontSize = 12.sp, color = if (on) MintDeep else Sub,
+                                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+                                }
+                            }
+                        }
                     }
                 }
                 MintField(initBalance, { initBalance = it }, "初始余额")

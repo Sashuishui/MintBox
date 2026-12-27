@@ -46,6 +46,7 @@ data class ImportPlan(
 object BillParser {
 
     private val dateFmts = listOf(
+        "yyyy-MM-dd HH:mm:ss.SSS",
         "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd",
         "yyyy/M/d HH:mm:ss", "yyyy/M/d HH:mm", "yyyy/M/d",
         "yyyy.MM.dd HH:mm", "yyyy.MM.dd", "yyyyMMddHHmmss", "yyyyMMdd"
@@ -268,7 +269,7 @@ object BillParser {
             if (tags.isNotEmpty()) note = (note + " #" + tags.joinToString(" #")).trim()
         }
 
-        val hash = md5("$date|$kind|$amount|$account|$toAccount|$note")
+        val hash = hashOf(date, kind, amount, account, toAccount, note)
         return ImportRow(date, kind, amount, account, toAccount, category, note, hash)
     }
 
@@ -287,6 +288,9 @@ object BillParser {
         }
         return null
     }
+
+    fun hashOf(date: Long, kind: String, amount: Long, account: String, toAccount: String, note: String): String =
+        md5("$date|$kind|$amount|$account|$toAccount|$note")
 
     private fun md5(s: String): String {
         val d = MessageDigest.getInstance("MD5").digest(s.toByteArray(Charsets.UTF_8))

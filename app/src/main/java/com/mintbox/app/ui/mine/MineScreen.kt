@@ -66,7 +66,8 @@ fun MineScreen(go: (Route) -> Unit) {
 
     var sessdata by remember { mutableStateOf(Pref.sessdata) }
     var noWm by remember { mutableStateOf(Pref.noWatermark) }
-    var msg by remember { mutableStateOf("") }
+    var sessMsg by remember { mutableStateOf("") }
+    var exportMsg by remember { mutableStateOf("") }
 
     val curVer = remember { Update.versionName(ctx) }
     val newVer = Update.latest
@@ -202,6 +203,23 @@ fun MineScreen(go: (Route) -> Unit) {
                 "导入前建议先把分类补齐；导进来的分类也能在这里慢慢整理。",
                 fontSize = 10.sp, color = Sub
             )
+            HairLine()
+            Text(
+                "导出账本 CSV",
+                fontSize = 13.sp,
+                color = Ink,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        scope.launch {
+                            exportMsg = withContext(Dispatchers.IO) { exportCsv(ctx) }
+                        }
+                    }
+                    .padding(vertical = 8.dp)
+            )
+            Text("导出到 Download 目录，可直接用 Excel / WPS 打开；也能用上面的导入功能导回来", fontSize = 10.sp, color = Sub)
+            if (exportMsg.isNotBlank()) Text(exportMsg, fontSize = 11.sp, color = MintDeep)
         }
 
         CardBox {
@@ -218,7 +236,7 @@ fun MineScreen(go: (Route) -> Unit) {
                         .background(Mint)
                         .clickable {
                             Pref.sessdata = sessdata
-                            msg = "已保存到本机"
+                            sessMsg = "已保存到本机"
                         }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
@@ -232,11 +250,12 @@ fun MineScreen(go: (Route) -> Unit) {
                         .clickable {
                             sessdata = ""
                             Pref.sessdata = ""
-                            msg = "已清空"
+                            sessMsg = "已清空"
                         }
                         .padding(horizontal = 14.dp, vertical = 7.dp)
                 )
             }
+            if (sessMsg.isNotBlank()) Text(sessMsg, fontSize = 11.sp, color = MintDeep)
             Text(
                 "获取方式：浏览器登录 B 站 → F12 → Application → Cookies → 复制 SESSDATA 的值。",
                 fontSize = 10.sp,
@@ -245,6 +264,7 @@ fun MineScreen(go: (Route) -> Unit) {
         }
 
         CardBox {
+            Text("下载偏好", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("抖音图文默认去水印", fontSize = 13.sp, color = Ink)
@@ -259,22 +279,6 @@ fun MineScreen(go: (Route) -> Unit) {
                     colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Mint)
                 )
             }
-            HairLine()
-            Text(
-                "导出账本 CSV",
-                fontSize = 13.sp,
-                color = Ink,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable {
-                        scope.launch {
-                            msg = withContext(Dispatchers.IO) { exportCsv(ctx) }
-                        }
-                    }
-                    .padding(vertical = 8.dp)
-            )
-            Text("导出到 Download 目录，可直接用 Excel / WPS 打开", fontSize = 10.sp, color = Sub)
         }
 
         CardBox {
@@ -323,18 +327,6 @@ fun MineScreen(go: (Route) -> Unit) {
             )
         }
 
-        if (msg.isNotBlank()) {
-            Text(
-                msg,
-                fontSize = 12.sp,
-                color = MintDeep,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MintSoft)
-                    .padding(12.dp)
-            )
-        }
         Spacer(Modifier.height(20.dp))
     }
 
