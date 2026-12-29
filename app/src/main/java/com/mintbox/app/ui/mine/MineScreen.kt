@@ -42,10 +42,15 @@ import com.mintbox.app.core.Dates
 import com.mintbox.app.core.fmtSize
 import com.mintbox.app.data.Repo
 import com.mintbox.app.download.Pref
+import com.mintbox.app.ui.download.NetworkSettingsDialog
 import com.mintbox.app.ui.Route
 import com.mintbox.app.ui.kit.CardBox
 import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.LargeTitle
+import com.mintbox.app.ui.kit.SectionTitle
+import com.mintbox.app.ui.kit.EmojiAvatar
+import com.mintbox.app.ui.theme.ChevronGray
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
 import com.mintbox.app.ui.theme.Mint
@@ -84,17 +89,18 @@ fun MineScreen(go: (Route) -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text("我的", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text("数据只存在这台手机，App 不上传任何内容", fontSize = 11.sp, color = Sub)
+        LargeTitle("我的", "数据只存在这台手机 · 不上传任何内容")
 
+        SectionTitle("关于与更新")
         CardBox {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                EmojiAvatar("🍃", 44, MintSoft)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("盒记 MintNote", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                    Text("万象盒 MintBox", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink)
                     Text(
-                        "v$curVer · Android 16 (API 36) · 离线记账与下载工作台",
-                        fontSize = 11.sp, color = Sub
+                        "v$curVer · Android 13+ · 离线记账与下载",
+                        fontSize = 12.sp, color = Sub
                     )
                 }
                 Text(
@@ -132,8 +138,8 @@ fun MineScreen(go: (Route) -> Unit) {
                     }
                     Text(
                         if (newVer != null) "发现 v${newVer.version}，点右侧查看更新内容"
-                        else "当前 v$curVer · 启动时自动向 GitHub 查一次，12 小时内不重复",
-                        fontSize = 11.sp, color = Sub
+                        else "当前 v$curVer · 自动检查更新",
+                        fontSize = 11.sp, color = Sub, modifier = Modifier.padding(end = 10.dp)
                     )
                 }
                 Text(
@@ -175,51 +181,25 @@ fun MineScreen(go: (Route) -> Unit) {
             )
         }
 
-        CardBox {
-            Text("账本", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            Row(
-                Modifier.fillMaxWidth().clickable { go(Route.Categories) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("分类管理", fontSize = 13.sp, color = Ink)
-                    Text("新增 / 改名 / 换图标 / 删除，有流水的不能删", fontSize = 11.sp, color = Sub)
-                }
-                Text("›", fontSize = 18.sp, color = Sub)
-            }
-            HairLine()
-            Row(
-                Modifier.fillMaxWidth().clickable { go(Route.BillImport) }.padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("导入外部账单", fontSize = 13.sp, color = Ink)
-                    Text("薄荷记账等导出的 CSV / TSV，自动补分类，重复自动跳过", fontSize = 11.sp, color = Sub)
-                }
-                Text("›", fontSize = 18.sp, color = Sub)
-            }
-            HairLine()
-            Text(
-                "导入前建议先把分类补齐；导进来的分类也能在这里慢慢整理。",
-                fontSize = 10.sp, color = Sub
-            )
-            HairLine()
-            Text(
-                "导出账本 CSV",
-                fontSize = 13.sp,
-                color = Ink,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable {
-                        scope.launch {
-                            exportMsg = withContext(Dispatchers.IO) { exportCsv(ctx) }
-                        }
+        SectionTitle("账本")
+        CardBox(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MineNavRow("📂", "分类管理", "新增 / 改名 / 换图标，有流水的不能删") { go(Route.Categories) }
+            HairLine(Modifier.padding(start = 48.dp))
+            MineNavRow("📥", "导入外部账单", "薄荷记账等 CSV / TSV，重复自动跳过") { go(Route.BillImport) }
+            HairLine(Modifier.padding(start = 48.dp))
+            Column(Modifier.fillMaxWidth()) {
+                MineNavRow("📤", "导出账本 CSV", "导出到 Download，可再导回不重复") {
+                    scope.launch {
+                        exportMsg = withContext(Dispatchers.IO) { exportCsv(ctx) }
                     }
-                    .padding(vertical = 8.dp)
-            )
-            Text("导出到 Download 目录，可直接用 Excel / WPS 打开；也能用上面的导入功能导回来", fontSize = 10.sp, color = Sub)
-            if (exportMsg.isNotBlank()) Text(exportMsg, fontSize = 11.sp, color = MintDeep)
+                }
+                if (exportMsg.isNotBlank()) {
+                    Text(
+                        exportMsg, fontSize = 11.sp, color = MintDeep,
+                        modifier = Modifier.padding(start = 48.dp, bottom = 10.dp)
+                    )
+                }
+            }
         }
 
         CardBox {
@@ -246,7 +226,7 @@ fun MineScreen(go: (Route) -> Unit) {
                     color = Sub,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFF1F7F4))
+                        .background(Color(0xFFF2F2F7))
                         .clickable {
                             sessdata = ""
                             Pref.sessdata = ""
@@ -278,6 +258,57 @@ fun MineScreen(go: (Route) -> Unit) {
                     },
                     colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = Mint)
                 )
+            }
+        }
+
+        CardBox {
+            var showNet by remember { mutableStateOf(false) }
+            var proxyState by remember { mutableStateOf(Pref.proxyEnabled to Pref.proxyAddr) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("网络代理", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                    Text(
+                        if (proxyState.first) "已开启 · ${proxyState.second}" else "未开启",
+                        fontSize = 11.sp,
+                        color = if (proxyState.first) MintDeep else Sub
+                    )
+                }
+                Text(
+                    "设置",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Mint)
+                        .clickable { showNet = true }
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+            NetworkSettingsDialog(show = showNet, onDismiss = {
+                showNet = false
+                proxyState = Pref.proxyEnabled to Pref.proxyAddr
+            })
+        }
+
+        CardBox {
+            Text("使用说明", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+            val notes = listOf(
+                "• 检索结果每页显示 5 条可翻页，下载完成自动弹窗提示；下载保存：视频 → Movies/盒记，音频 → Music/盒记，图片 → Pictures/盒记，电子书与小说 → Download/盒记；文件名自动带日期前缀，走系统媒体库无需存储权限。",
+                "• 解析与下载：支持抖音、B站、快手、小红书、微博、西瓜、YouTube、TikTok、Instagram、X、Vimeo、m3u8 及国内外主流站点与直链。DASH 高清档音视频分离自动合并 mp4；抖音图文默认去水印（可在上方开关调整）。海外站点与 YouTube 需网络可达。",
+                "• 任务控制：进度条上方的两个图标分别为「暂停/继续」与「取消」，暂停后可随时恢复或取消。",
+                "• 全网搜索：视频默认全网聚合，B站按综合排序(order=totalrank)、Bing 视频按网页相关度返回（开代理后附加 YouTube），跨源按 B站→Bing→YouTube 轮询混排去重、最多取前 50 条；顶部「总计」等于各来源统计之和。图片聚合 Bing 原图与视频封面。",
+                "• 图书与书源：内置 Z-Library、安娜的档案与笔趣阁、全本小说网、玄幻阁小说源；「书源列表」支持启用/停用、删除、修改与恢复默认，右上角可手动添加或通过 JSON / URL 导入「阅读」(Legado) 书源（CSS 规则语法；含复杂 JS 脚本的书源可能无法运行）。",
+                "• 图书下载：小说按章节抓取并生成带目录 EPUB 或 TXT，默认首选全文，也可选前 10/50/100 章；格式筛选（EPUB/PDF/MOBI）对电子书源生效。",
+                "• Z-Library：匿名可搜索，下载需在「书源列表 → Z-Library → 修改」中登录；账号密码与 Cookie 仅保存在本机，支持镜像地址自动检测与切换。",
+                "• 安娜的档案：官方站点已公告停服，若找到可用的第三方镜像，在「书源列表 → 安娜的档案 → 修改」填写保存即可使用。",
+                "• 网络代理：用于海外书源（Z-Library 等）、YouTube 搜索/解析等网络请求。模拟器填 10.0.2.2:端口（需 Mac 代理端口转发）；真机与电脑同一 Wi-Fi 填电脑局域网 IP:端口（如 192.168.x.x:7890）；手机已开全局 VPN 时可关闭此开关。",
+                "• 媒体工坊：全部在本机离线转换处理，不上传、不联网，输出自动存到「盒记」文件夹。",
+                "• 外部账单导入：支持薄荷记账等导出的 CSV / TSV（UTF-16、UTF-8、GBK 自动识别），自动补齐缺失分类与账户并跳过重复记录；新分类可在「分类管理」中改名换图标。",
+                "• 更新安装：更新包与本机签名一致才能覆盖安装，账本和下载记录不会丢失。"
+            )
+            notes.forEach { n ->
+                Text(n, fontSize = 11.sp, color = Sub, lineHeight = 17.sp)
             }
         }
 
@@ -438,10 +469,6 @@ private fun UpdateDialog(
                 if (tip.isNotBlank()) {
                     Text(tip, fontSize = 11.sp, color = MintDeep)
                 }
-                Text(
-                    "提示：更新包与本机签名一致才能覆盖安装，账本和下载记录不会丢。",
-                    fontSize = 10.sp, color = Sub
-                )
             }
         },
         confirmButton = {
@@ -479,6 +506,27 @@ private fun UpdateDialog(
             }
         }
     )
+}
+
+@Composable
+private fun MineNavRow(emoji: String, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { onClick() }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        EmojiAvatar(emoji, 32, com.mintbox.app.ui.theme.SurfaceSoft)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, color = Ink, fontWeight = FontWeight.Medium)
+            Text(sub, fontSize = 11.sp, color = Sub, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text("›", fontSize = 22.sp, color = ChevronGray)
+    }
 }
 
 private suspend fun exportCsv(ctx: android.content.Context): String {

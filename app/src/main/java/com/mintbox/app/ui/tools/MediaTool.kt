@@ -62,11 +62,6 @@ fun MediaTool(back: () -> Unit) {
             items = listOf("音视频分离", "视频转换", "音频转换", "图片转换", "文档转换"),
             selected = tab
         ) { tab = it }
-        Text(
-            "全部在本机处理，不上传、不联网、不需要存储权限。输出自动存到「盒记」文件夹。",
-            fontSize = 11.sp,
-            color = Sub
-        )
         when (tab) {
             0 -> SplitPanel()
             1 -> VideoPanel()

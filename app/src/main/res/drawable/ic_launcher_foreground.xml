@@ -4,26 +4,33 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 立体盒子：顶盖实心，两侧半透明，等距视角 -->
+    <!-- 上升的三束光谱 -->
     <path
-        android:pathData="M54,54 L77.9,42.5 L77.9,65.5 L54,77 Z"
-        android:fillAlpha="0.34"
-        android:fillColor="#FFFFFF" />
-    <path
-        android:pathData="M54,54 L30.1,42.5 L30.1,65.5 L54,77 Z"
-        android:fillAlpha="0.18"
-        android:fillColor="#FFFFFF" />
-    <path
-        android:pathData="M54,31 L77.9,42.5 L54,54 L30.1,42.5 Z"
-        android:fillColor="#FFFFFF" />
-    <path
-        android:pathData="M77.9,42.5 L54,31 L30.1,42.5 L30.1,65.5 L54,77 L77.9,65.5 Z"
+        android:pathData="M41,43 L41,62"
         android:strokeColor="#FFFFFF"
-        android:strokeLineJoin="round"
-        android:strokeWidth="6" />
+        android:strokeAlpha="0.78"
+        android:strokeWidth="7.6"
+        android:strokeLineCap="round" />
     <path
-        android:pathData="M54,54 L54,77"
+        android:pathData="M54,35 L54,62"
         android:strokeColor="#FFFFFF"
+        android:strokeWidth="7.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M67,43 L67,62"
+        android:strokeColor="#C4FAEE"
+        android:strokeWidth="7.6"
+        android:strokeLineCap="round" />
+    <!-- 开口收纳盒身与盒沿 -->
+    <path
+        android:pathData="M28.5,54.5 L28.5,67 Q28.5,72.5 34,72.5 L74,72.5 Q79.5,72.5 79.5,67 L79.5,54.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
         android:strokeLineCap="round"
-        android:strokeWidth="6" />
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M22.5,54.5 L85.5,54.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
 </vector>

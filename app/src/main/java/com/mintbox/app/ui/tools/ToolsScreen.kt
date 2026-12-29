@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,9 +47,7 @@ fun ToolsScreen(go: (Route) -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text("工具箱", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text("全部离线运行，不联网、不上传", fontSize = 11.sp, color = Sub)
+        com.mintbox.app.ui.kit.LargeTitle("工具箱", "全部本地离线运行 · 不联网、不上传")
 
         SectionTitle("效率")
         ToolGrid(
@@ -88,12 +88,23 @@ private fun ToolGrid(items: List<ToolItem>, go: (Route) -> Unit) {
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White)
                         .clickable { go(item.route) }
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .padding(vertical = 18.dp, horizontal = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Text(item.emoji, fontSize = 20.sp)
-                    Text(item.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Ink)
-                    Text(item.desc, fontSize = 10.sp, color = Sub, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Box(
+                        Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(com.mintbox.app.ui.theme.MintSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(item.emoji, fontSize = 23.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(item.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    Spacer(Modifier.height(4.dp))
+                    Text(item.desc, fontSize = 11.sp, color = Sub, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
             if (rowItems.size == 1) Spacer(Modifier.weight(1f))
@@ -124,7 +135,7 @@ internal fun SmallAction(text: String, onClick: () -> Unit) {
         color = Ink,
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFF1F7F4))
+            .background(Color(0xFFF2F2F7))
             .clickable { onClick() }
             .padding(horizontal = 12.dp, vertical = 7.dp)
     )

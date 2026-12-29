@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>盒记 MintNote · 本地优先的记账与媒体工具箱</title>
-<meta name="description" content="盒记 MintNote：安卓端的记账 + 视频下载 + 媒体工坊 + 离线工具箱。全部功能在本机运行，无账号、无云端、无广告。">
-<meta property="og:title" content="盒记 MintNote">
+<title>万象盒 MintBox · 本地优先的记账与媒体工具箱</title>
+<meta name="description" content="万象盒：安卓端的记账 + 多平台视频下载 + 媒体工坊 + 离线工具箱。全部功能在本机运行，无账号、无云端、无广告。">
+<meta property="og:title" content="万象盒">
 <meta property="og:description" content="本地优先的安卓记账 / 视频下载 / 媒体工具箱">
 <meta property="og:image" content="https://sashuishui.github.io/MintBox/icon.png">
 <link rel="icon" href="icon.png">
@@ -123,7 +123,7 @@
 <div class="wrap">
 
   <header class="top">
-    <div class="brand"><img src="icon.png" alt="盒记图标">盒记 MintNote</div>
+    <div class="brand"><img src="icon.png" alt="万象盒图标">万象盒</div>
     <nav>
       <a href="https://github.com/Sashuishui/MintBox">源码</a>
       <a href="https://github.com/Sashuishui/MintBox/releases">版本记录</a>
@@ -133,7 +133,7 @@
   <section class="hero">
     <div>
       <span class="eyebrow">Android 13+ · 完全本地运行</span>
-      <h1>记账、下视频、转媒体<br>都在<span>这台手机</span>里</h1>
+      <h1>记账、下视频、读小说<br>都装进<span>万象盒</span></h1>
       <p class="lede">一个不需要注册、没有云端、没有广告的安卓工作台。账本存本机 SQLite，下载和转换全部离线完成，只申请网络权限。</p>
       <div class="cta">
         <a class="btn" id="download" href="https://github.com/Sashuishui/MintBox/releases/latest">下载最新版 APK</a>
@@ -143,9 +143,9 @@
     </div>
     <div class="shot">
       <div class="phone">
-        <img src="icon.png" alt="盒记">
-        <div class="name">盒记</div>
-        <div class="tag">MintNote</div>
+        <img src="icon.png" alt="万象盒">
+        <div class="name">万象盒</div>
+        <div class="tag">万象盒 · MintBox</div>
         <div class="chips"><i>记账</i><i>下载</i><i>工具</i><i>媒体</i></div>
       </div>
     </div>
@@ -165,17 +165,22 @@
         </ul>
       </div>
       <div class="card">
-        <h3><em>⬇️</em>视频下载</h3>
-        <p>B 站（含分 P）、抖音（视频与图文）、m3u8、直链，可选画质与音质。</p>
+        <h3><em>⬇️</em>视频与全网搜索</h3>
+        <p>抖音、B 站、快手、小红书、微博、YouTube 等国内外主流站点解析，内置全平台搜索。</p>
         <ul>
-          <li>B 站分离音视频自动无损合并</li>
-          <li>抖音图文去水印、勾选图片</li>
-          <li>下载队列与断点提示</li>
+          <li>默认全网聚合检索，每条标注来源平台</li>
+          <li>分离音视频自动合并，HLS 拼接与直链</li>
+          <li>任务支持暂停 / 继续 / 取消图标控制</li>
         </ul>
       </div>
       <div class="card">
-        <h3><em>🎛</em>媒体工坊</h3>
-        <p>不装第三方播放器就能做的音视频处理，全部在本机完成。</p>
+        <h3><em>📚</em>图书与小说下载</h3>
+        <p>内置 Z-Library、安娜的档案与多个小说书源，支持导入「阅读」Legado 书源。</p>
+        <ul>
+          <li>小说默认下载全文生成带目录 EPUB 或 TXT</li>
+          <li>也可选前 10 / 50 / 100 章分次下载</li>
+          <li>书源列表化管理，支持 JSON / 链接导入</li>
+        </ul>
         <ul>
           <li>音视频分离、无损换容器</li>
           <li>音频互转 M4A / OGG / WAV / AAC</li>
@@ -186,7 +191,7 @@
         <h3><em>🧰</em>离线工具箱</h3>
         <p>八个小工具，随手就能用，不联网也能跑。</p>
         <ul>
-          <li>二维码生成与识别</li>
+          <li>媒体工坊：音视频分离与格式转换</li>
           <li>单位换算、日期计算、文本处理</li>
           <li>贷款/油耗/身高体重、掷骰子</li>
         </ul>
@@ -222,7 +227,7 @@
         <tr><th>视频格式</th><td>只能无损换容器（MP4 / M4V / 3GP / WebM）。AVI / MKV / MOV / FLV 需要转码，本工程未内置 FFmpeg。</td></tr>
         <tr><th>音频编码</th><td>输出 M4A / OGG / WAV / AAC。Android 平台没有 MP3 编码器，MP3 只能作为输入。</td></tr>
         <tr><th>文档</th><td>图片 / 文本 → PDF 可用；Word / Excel / PPT → PDF 需要 Office 引擎，未实现。</td></tr>
-        <tr><th>平台解析</th><td>B 站 / 抖音解析依赖对方公开页面结构，随时可能失效。</td></tr>
+        <tr><th>平台解析</th><td>支持抖音、B 站、快手、小红书、微博、m3u8/直链，以及 YouTube、TikTok、Instagram、X / Twitter、Vimeo 等（海外平台需手机网络能访问对应网站）。解析依赖对方公开页面结构，可能随平台改版或风控而失效；YouTube 若返回加密流地址暂不支持解混淆。</td></tr>
       </table>
     </div>
   </section>

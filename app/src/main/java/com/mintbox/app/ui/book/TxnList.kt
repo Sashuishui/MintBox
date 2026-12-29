@@ -119,7 +119,7 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
                         color = Mint,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFF1F7F4))
+                            .background(Color(0xFFF2F2F7))
                             .clickable { keyword = "" }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )

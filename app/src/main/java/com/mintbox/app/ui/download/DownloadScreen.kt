@@ -1,6 +1,8 @@
 package com.mintbox.app.ui.download
 
 import com.mintbox.app.ui.kit.HairLine
+import com.mintbox.app.ui.kit.LargeTitle
+import com.mintbox.app.ui.theme.SurfaceSoft
 import androidx.compose.ui.text.style.TextOverflow
 import android.content.ClipboardManager
 import androidx.compose.foundation.Image
@@ -22,6 +24,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -36,6 +42,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
@@ -158,27 +166,98 @@ fun DownloadScreen() {
         }
     }
 
+    val pageScroll = rememberScrollState()
+    var topTab by remember { mutableStateOf(0) }
+    var subTab by remember { mutableStateOf(0) }
+    var bookSubPage by remember { mutableStateOf(0) } // 0 图书搜索主页 1 书源列表 2 添加书源 3 修改书源
+    var editingSourceKey by remember { mutableStateOf("") }
+
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(pageScroll)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
-        Text("视频下载", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-        Text("支持 B 站、抖音（视频 / 图文）、m3u8 与直链。仅用于个人备份，请遵守平台条款与版权。", fontSize = 11.sp, color = Sub)
+        if (topTab == 0) {
+            LargeTitle("视频下载")
+            SegTabs(labels = listOf("视频", "图书"), selected = topTab) { idx ->
+                topTab = idx
+                if (idx != 1) bookSubPage = 0
+            }
+            SegTabs(labels = listOf("链接解析", "全平台搜索"), selected = subTab) { subTab = it }
+        } else if (bookSubPage == 0) {
+            LargeTitle("图书下载")
+            SegTabs(labels = listOf("视频", "图书"), selected = topTab) { idx ->
+                topTab = idx
+                if (idx != 1) bookSubPage = 0
+            }
+        }
+
+        if (topTab == 1) {
+            when (bookSubPage) {
+                0 -> BookDownloadTab(
+                    onOpenSourceList = { bookSubPage = 1 },
+                    onOpenSourceEdit = { key ->
+                        editingSourceKey = key
+                        bookSubPage = 3
+                    }
+                )
+                1 -> BookSourceListScreen(
+                    onBack = { bookSubPage = 0 },
+                    onAdd = { bookSubPage = 2 },
+                    onEdit = { e ->
+                        editingSourceKey = e.key
+                        bookSubPage = 3
+                    }
+                )
+                2 -> BookSourceAddScreen(onBack = { bookSubPage = 1 })
+                3 -> BookSourceEditScreen(entryKey = editingSourceKey, onBack = { bookSubPage = 1 })
+            }
+        } else if (subTab == 1) {
+            MediaSearchPanel(onPickVideo = { url ->
+                input = url
+                subTab = 0
+                scope.launch { pageScroll.animateScrollTo(0) }
+                runParse(url)
+            })
+        } else {
 
         CardBox {
-            MintField(input, { input = it }, "粘贴视频链接或分享文案", singleLine = false)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "读剪贴板",
-                    fontSize = 13.sp,
-                    color = MintDeep,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0xFFF1F7F4))
+            Text("支持平台", fontSize = 12.sp, color = Sub, modifier = Modifier.align(Alignment.CenterHorizontally))
+            val badges = listOf(
+                listOf("抖音", "哔哩哔哩", "快手", "小红书"),
+                listOf("微博", "西瓜", "YouTube", "TikTok"),
+                listOf("Instagram", "X / Twitter", "Vimeo", "m3u8 / 直链")
+            )
+            badges.forEach { rowTags ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                ) {
+                    rowTags.forEach { tag ->
+                        Text(
+                            tag,
+                            fontSize = 11.sp,
+                            color = MintDeep,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(MintSoft)
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            MintField(input, { input = it }, "粘贴视频链接或分享文案", singleLine = false, maxLines = 4)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceSoft)
                         .clickable {
                             val cm = ctx.getSystemService(ClipboardManager::class.java)
                             val t = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
@@ -188,21 +267,26 @@ fun DownloadScreen() {
                             } else {
                                 error = "剪贴板是空的"
                             }
-                        }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-                Text(
-                    if (loading) "解析中…" else "解析",
-                    fontSize = 13.sp,
-                    color = Color.White,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("读剪贴板", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MintDeep)
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Mint)
-                        .clickable(enabled = !loading) { runParse(input) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
+                        .clickable(enabled = !loading) { runParse(input) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (loading) "解析中…" else "解析", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                }
             }
-            if (error.isNotBlank()) Text(error, color = ExpenseC, fontSize = 12.sp)
+            if (error.isNotBlank()) {
+                Text(error, color = ExpenseC, fontSize = 12.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
         }
 
         val m = media
@@ -222,7 +306,6 @@ fun DownloadScreen() {
                     Text(m.author, fontSize = 11.sp, color = Sub, maxLines = 1)
                 }
                 Text(m.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 3)
-                if (m.tip.isNotBlank()) Text(m.tip, fontSize = 11.sp, color = Sub)
 
                 if (m.pages.size > 1) {
                     Text("分 P（共 ${m.pages.size} 个）", fontSize = 12.sp, color = Sub)
@@ -381,7 +464,9 @@ fun DownloadScreen() {
                 PrimaryButton("开始下载", enabled = canDl) { startDownload() }
             }
         }
+        }
 
+        if (topTab != 1 || bookSubPage == 0) {
         SectionTitle("下载任务") {
             if (DownloadCenter.tasks.isNotEmpty()) {
                 Text(
@@ -403,11 +488,7 @@ fun DownloadScreen() {
                 }
             }
         }
-        Text(
-            "保存位置：视频 → Movies/盒记，音频 → Music/盒记，图片 → Pictures/盒记。文件名格式：日期-标题-画质。无需存储权限。",
-            fontSize = 11.sp,
-            color = Sub
-        )
+        }
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -428,6 +509,7 @@ private fun TaskRow(t: DTask) {
             val label = when (t.state) {
                 TaskState.QUEUED -> "排队"
                 TaskState.RUNNING -> "${(t.progress * 100).toInt()}%"
+                TaskState.PAUSED -> "已暂停"
                 TaskState.DONE -> "完成"
                 TaskState.ERROR -> if (t.detail == "已取消") "已取消" else "失败"
             }
@@ -440,25 +522,59 @@ private fun TaskRow(t: DTask) {
                     else -> Sub
                 }
             )
-            if (t.state == TaskState.RUNNING || t.state == TaskState.QUEUED) {
+            if (t.state == TaskState.RUNNING || t.state == TaskState.QUEUED || t.state == TaskState.PAUSED) {
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    "取消",
-                    fontSize = 11.sp,
-                    color = ExpenseC,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFFDF0EF))
-                        .clickable { DownloadCenter.cancel(t.id) }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(MintSoft)
+                        .semantics { contentDescription = if (t.state == TaskState.PAUSED) "继续" else "暂停" }
+                        .clickable { DownloadCenter.togglePause(t.id) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (t.state == TaskState.PAUSED) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = "继续",
+                            tint = MintDeep,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    } else {
+                        Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.2.dp)) {
+                                Box(Modifier.width(3.2.dp).height(12.dp).clip(RoundedCornerShape(1.5.dp)).background(MintDeep))
+                                Box(Modifier.width(3.2.dp).height(12.dp).clip(RoundedCornerShape(1.5.dp)).background(MintDeep))
+                            }
+                        }
+                    }
+                    // contentDescription 挂在无障碍节点方便自动化定位
+                }
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Color(0xFFFCEEEE))
+                        .clickable { DownloadCenter.cancel(t.id) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "取消",
+                        tint = ExpenseC,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
         LinearProgressIndicator(
             progress = { if (t.state == TaskState.DONE) 1f else t.progress },
             modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
             color = if (t.state == TaskState.ERROR) ExpenseC else Mint,
-            trackColor = Color(0xFFEFF5F2)
+            trackColor = Color(0x59FFFFFF),
+            drawStopIndicator = {},
+            gapSize = 0.dp
         )
         Text(t.detail, fontSize = 10.sp, color = Sub, maxLines = 2)
         if (t.savedTo.isNotBlank()) Text(t.savedTo, fontSize = 10.sp, color = MintDeep, maxLines = 2)
@@ -487,6 +603,6 @@ private fun NetImage(url: String, modifier: Modifier = Modifier) {
             contentScale = ContentScale.Crop
         )
     } else {
-        Box(modifier.background(Color(0xFFEFF5F2)))
+        Box(modifier.background(Color(0xFFF2F2F7)))
     }
 }

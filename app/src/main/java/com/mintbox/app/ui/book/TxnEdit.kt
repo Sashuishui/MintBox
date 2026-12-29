@@ -5,6 +5,7 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,9 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -163,35 +166,51 @@ fun TxnEdit(id: Long, back: () -> Unit) {
 
         // 金额
         CardBox {
-            Text("金额", fontSize = 12.sp, color = Sub)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("¥", fontSize = 22.sp, color = Ink, fontWeight = FontWeight.Medium)
+            Text("金额", fontSize = 13.sp, color = Sub, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("¥", fontSize = 30.sp, color = Ink, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                OutlinedTextField(
+                BasicTextField(
                     value = amount,
                     onValueChange = {
                         error = ""
                         amount = it.filter { ch -> ch.isDigit() || ch == '.' }
                     },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text("0.00", fontSize = 22.sp, color = Color(0xFFC4D2CC)) },
+                    modifier = Modifier.width((amount.length.coerceAtLeast(4).coerceAtMost(16) * 21 + 12).dp),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = LineC,
-                        unfocusedBorderColor = LineC,
-                        focusedContainerColor = Color(0xFFF7FBF9),
-                        unfocusedContainerColor = Color(0xFFF7FBF9)
-                    ),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(com.mintbox.app.ui.theme.Mint),
                     textStyle = androidx.compose.ui.text.TextStyle(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Ink
-                    )
+                        fontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Ink,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    ),
+                    decorationBox = { inner ->
+                        Box {
+                            if (amount.isEmpty()) {
+                                Text(
+                                    "0.00", fontSize = 36.sp, fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFC7C7CC),
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            inner()
+                        }
+                    }
                 )
             }
-            if (error.isNotBlank()) Text(error, fontSize = 12.sp, color = ExpenseC)
+            if (error.isNotBlank()) {
+                Text(
+                    error, fontSize = 12.sp, color = ExpenseC,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
         }
 
         // 分类
@@ -270,7 +289,7 @@ private fun CatCell(c: Category, on: Boolean, modifier: Modifier = Modifier, onC
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (on) MintSoft else Color(0xFFF5F9F7))
+            .background(if (on) MintSoft else Color(0xFFF2F2F7))
             .clickable { onClick() }
             .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -292,7 +311,7 @@ private fun AccChips(accounts: List<AccountRow>, selected: Long, onSelect: (Long
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (on) MintSoft else Color(0xFFF5F9F7))
+                            .background(if (on) MintSoft else Color(0xFFF2F2F7))
                             .clickable { onSelect(row.account.id) }
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

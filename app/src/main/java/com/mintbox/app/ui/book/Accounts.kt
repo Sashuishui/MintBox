@@ -92,8 +92,14 @@ fun AccountsScreen(back: () -> Unit) {
         }
 
         CardBox {
-            Text("总资产", fontSize = 12.sp, color = Sub)
-            Text("¥ ${Money.group(total)}", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("总资产", fontSize = 13.sp, color = Sub, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(
+                "¥ ${Money.group(total)}",
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                color = Ink,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
         }
 
         rows.forEach { row ->
@@ -128,7 +134,7 @@ fun AccountsScreen(back: () -> Unit) {
                         color = MintDeep,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFF1F7F4))
+                            .background(Color(0xFFF2F2F7))
                             .clickable { editing = row }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     )
@@ -224,7 +230,7 @@ private fun AccountDialog(row: AccountRow?, onDismiss: () -> Unit, onSaved: () -
                                 val on = type == tv
                                 Box(
                                     Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                        .background(if (on) MintSoft else Color(0xFFF5F9F7))
+                                        .background(if (on) MintSoft else Color(0xFFF2F2F7))
                                         .clickable { type = tv }
                                         .padding(vertical = 9.dp),
                                     contentAlignment = Alignment.Center

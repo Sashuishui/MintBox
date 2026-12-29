@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -60,7 +63,11 @@ import com.mintbox.app.ui.book.TxnList
 import com.mintbox.app.ui.download.DownloadScreen
 import com.mintbox.app.ui.kit.HairLine
 import com.mintbox.app.ui.mine.MineScreen
+import com.mintbox.app.ui.theme.BrandGradBottom
+import com.mintbox.app.ui.theme.BrandGradTop
+import com.mintbox.app.ui.theme.GlassStroke
 import com.mintbox.app.ui.theme.Mint
+import com.mintbox.app.ui.theme.PageGradColors
 import com.mintbox.app.ui.theme.Sub
 import com.mintbox.app.ui.theme.PageBg
 import com.mintbox.app.update.Update
@@ -111,8 +118,33 @@ fun RootScreen() {
 
     BackHandler(enabled = stack.size > 1) { back() }
 
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(PageGradColors))
+    ) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        fun glow(cx: Float, cy: Float, rad: Float, col: Color) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(0f to col, 0.45f to col.copy(alpha = col.alpha * 0.5f), 1f to Color.Transparent),
+                    center = androidx.compose.ui.geometry.Offset(w * cx, h * cy),
+                    radius = rad
+                ),
+                center = androidx.compose.ui.geometry.Offset(w * cx, h * cy),
+                radius = rad
+            )
+        }
+        glow(0.08f, 0.08f, w * 1.15f, Color(0x8C9D7BFF))
+        glow(0.98f, 0.18f, w * 1.1f, Color(0x8A6BB8FF))
+        glow(0.92f, 0.56f, w * 1.25f, Color(0x7AF9A8D4))
+        glow(0.05f, 0.62f, w * 1.15f, Color(0x8A6FF0C2))
+        glow(0.5f, 0.98f, w * 1.3f, Color(0x7A7D8CFF))
+    }
     Scaffold(
-        containerColor = PageBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (current.showBar) {
@@ -159,6 +191,39 @@ fun RootScreen() {
             }
         }
     }
+    }
+
+    val doneList = com.mintbox.app.download.DownloadCenter.doneNotices
+    if (doneList.isNotEmpty()) {
+        val shown = doneList.take(4)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { com.mintbox.app.download.DownloadCenter.clearDoneNotices() },
+            title = {
+                Text(
+                    if (doneList.size == 1) "下载完成" else "下载完成（${doneList.size} 个）",
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    shown.forEach { info ->
+                        Text(info.name, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        if (info.path.isNotBlank()) {
+                            Text("位置：${info.path}", fontSize = 11.sp, color = com.mintbox.app.ui.theme.Sub)
+                        }
+                    }
+                    if (doneList.size > shown.size) {
+                        Text("…等共 ${doneList.size} 个文件已保存", fontSize = 12.sp, color = com.mintbox.app.ui.theme.Sub)
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { com.mintbox.app.download.DownloadCenter.clearDoneNotices() }) {
+                    Text("知道了", color = com.mintbox.app.ui.theme.MintDeep, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -182,76 +247,74 @@ private fun BottomBar(selected: Int, onSelect: (Int) -> Unit) {
         settledTab = selected
     }
 
-    Column(Modifier.fillMaxWidth().background(Color.White)) {
-        HairLine()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .height(62.dp)
+                .shadow(16.dp, RoundedCornerShape(percent = 50), clip = false, ambientColor = Color(0x2B443B8F), spotColor = Color(0x33443B8F))
+                .clip(RoundedCornerShape(percent = 50))
+                .background(Brush.verticalGradient(listOf(Color(0xBAFFFFFF), Color(0x9CF3EEFF))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0xF0FFFFFF), Color(0x77FFFFFF))), RoundedCornerShape(percent = 50))
+                .padding(4.dp)
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(62.dp)
-                    .clip(RoundedCornerShape(percent = 50))
-                    .background(Color(0xFFF1F7F4))
-                    .padding(4.dp)
-            ) {
-                BoxWithConstraints(Modifier.fillMaxSize()) {
-                    val slotW = maxWidth / items.size
-                    val slotPx = with(LocalDensity.current) { slotW.toPx() }
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val slotW = maxWidth / items.size
+                val slotPx = with(LocalDensity.current) { slotW.toPx() }
 
-                    // 滑动的胶囊色块
-                    Box(
-                        Modifier
-                            .offset { IntOffset((anim.value * slotPx).roundToInt(), 0) }
-                            .width(slotW)
-                            .fillMaxHeight()
-                            .padding(horizontal = 2.dp)
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(Mint)
-                    )
+                // 滑动的胶囊色块
+                Box(
+                    Modifier
+                        .offset { IntOffset((anim.value * slotPx).roundToInt(), 0) }
+                        .width(slotW)
+                        .fillMaxHeight()
+                        .padding(horizontal = 2.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(Brush.horizontalGradient(listOf(BrandGradTop, BrandGradBottom)))
+                )
 
-                    // 前景图标与文字
-                    Row(Modifier.fillMaxSize()) {
-                        items.forEach { item ->
-                            val on = item.third == settledTab
-                            Column(
-                                Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clip(RoundedCornerShape(percent = 50))
-                                    .clickable { onSelect(item.third) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(contentAlignment = Alignment.TopEnd) {
-                                    Icon(
-                                        imageVector = item.second,
-                                        contentDescription = item.first,
-                                        tint = if (on) Color.White else Sub,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    // 「我的」页发现新版本时点个小圆点
-                                    if (item.third == 3 && Update.latest != null) {
-                                        Box(
-                                            Modifier
-                                                .offset(x = 4.dp, y = (-2).dp)
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(0xFFF26D5B))
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = item.first,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (on) Color.White else Sub
+                // 前景图标与文字
+                Row(Modifier.fillMaxSize()) {
+                    items.forEach { item ->
+                        val on = item.third == settledTab
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(percent = 50))
+                                .clickable { onSelect(item.third) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(contentAlignment = Alignment.TopEnd) {
+                                Icon(
+                                    imageVector = item.second,
+                                    contentDescription = item.first,
+                                    tint = if (on) Color.White else Sub,
+                                    modifier = Modifier.size(20.dp)
                                 )
+                                if (item.third == 3 && Update.latest != null) {
+                                    Box(
+                                        Modifier
+                                            .offset(x = 4.dp, y = (-2).dp)
+                                            .size(7.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFF26D5B))
+                                    )
+                                }
                             }
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = item.first,
+                                fontSize = 11.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (on) Color.White else Sub
+                            )
                         }
                     }
                 }

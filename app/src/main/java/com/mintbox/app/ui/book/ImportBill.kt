@@ -120,12 +120,6 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
 
         CardBox {
             Text("从别的记账软件搬过来", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink)
-            Text(
-                "支持薄荷记账等导出的 CSV / TSV 文件（UTF-16、UTF-8、GBK 自动识别）。" +
-                    "导入时会自动补上缺的分类和账户，同一笔账单导第二遍会自动跳过，不会重复记账。",
-                fontSize = 11.sp,
-                color = Sub
-            )
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Chip("支出")
@@ -162,11 +156,6 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
                 if (doneSkipped > 0) InfoRow("跳过重复", "$doneSkipped 笔")
                 if (doneNewCat > 0) InfoRow("新建分类", "$doneNewCat 个")
                 if (doneNewAcc > 0) InfoRow("新建账户", "$doneNewAcc 个")
-                Text(
-                    "已经出现在记账首页和账单列表里了，分类可以去「分类管理」再调整。",
-                    fontSize = 11.sp,
-                    color = Sub
-                )
             }
             PrimaryButton("再导一个文件") {
                 doneCount = null
@@ -220,8 +209,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
                         fontSize = 12.sp,
                         color = Ink
                     )
-                    Text("导入后可在「分类管理」改名、换图标", fontSize = 11.sp, color = Sub)
-                }
+                                    }
             }
             if (p.newAccounts.isNotEmpty()) {
                 SectionTitle("会自动新建的账户（${p.newAccounts.size}）")

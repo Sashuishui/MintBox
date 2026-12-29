@@ -94,14 +94,19 @@ fun StatsScreen(back: () -> Unit) {
         SegTabs(listOf("支出", "收入"), kind) { kind = it }
 
         CardBox {
-            Text(if (kind == 0) "本月支出" else "本月收入", fontSize = 12.sp, color = Sub)
+            Text(
+                if (kind == 0) "本月支出" else "本月收入",
+                fontSize = 13.sp, color = Sub,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
+            )
             Text(
                 "¥ ${Money.group(if (kind == 0) stat.expense else stat.income)}",
-                fontSize = 26.sp,
+                fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
-                color = Ink
+                color = Ink,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
-            Text("共 ${cats.size} 个分类", fontSize = 11.sp, color = Sub)
+            Text("共 ${cats.size} 个分类", fontSize = 12.sp, color = Sub, modifier = Modifier.align(Alignment.CenterHorizontally))
             if (kind == 0) {
             HairLine()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -138,7 +143,7 @@ fun StatsScreen(back: () -> Unit) {
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color(0xFFEFF5F2))
+                                .background(Color(0xFFF2F2F7))
                         ) {
                             Box(
                                 Modifier
@@ -175,7 +180,7 @@ fun StatsScreen(back: () -> Unit) {
                                 .weight(1f)
                                 .height(h.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(if (v > 0) Mint else Color(0xFFF0F5F2))
+                                .background(if (v > 0) Mint else Color(0xFFF2F2F7))
                         )
                     }
                 }
@@ -197,7 +202,6 @@ fun StatsScreen(back: () -> Unit) {
             title = { Text("设置 ${month} 预算", fontSize = 16.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("用于首页显示本月预算进度条", fontSize = 11.sp, color = Sub)
                     MintField(input, { input = it }, "金额（元），留空或填 0 取消")
                 }
             },

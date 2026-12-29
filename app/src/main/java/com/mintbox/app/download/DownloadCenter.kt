@@ -16,7 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.io.File
 
-enum class TaskState { QUEUED, RUNNING, DONE, ERROR }
+enum class TaskState { QUEUED, RUNNING, PAUSED, DONE, ERROR }
 
 class DTask(
     val id: Long,
@@ -42,6 +42,19 @@ data class DownReq(
 object DownloadCenter {
 
     val tasks = mutableStateListOf<DTask>()
+    data class DoneInfo(val name: String, val path: String)
+    val doneNotices = mutableStateListOf<DoneInfo>()
+
+    fun clearDoneNotices() {
+        doneNotices.clear()
+    }
+
+    private fun markDone(task: DTask) {
+        task.progress = 1f
+        task.state = TaskState.DONE
+        if (doneNotices.size >= 50) doneNotices.removeAt(0)
+        doneNotices.add(DoneInfo(task.fileName, task.savedTo))
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var seq = 0L
@@ -57,12 +70,39 @@ object DownloadCenter {
         return task
     }
 
+    private val pauseDetails = java.util.concurrent.ConcurrentHashMap<Long, String>()
+
+    fun togglePause(id: Long) {
+        val t = tasks.firstOrNull { it.id == id } ?: return
+        when (t.state) {
+            TaskState.RUNNING, TaskState.QUEUED -> {
+                pauseDetails[id] = t.detail
+                t.state = TaskState.PAUSED
+                t.detail = "已暂停"
+            }
+            TaskState.PAUSED -> {
+                t.state = TaskState.RUNNING
+                t.detail = pauseDetails.remove(id) ?: "继续下载…"
+            }
+            else -> Unit
+        }
+    }
+
+    private fun checkpoint(task: DTask) {
+        if (jobs[task.id]?.isActive == false) throw kotlinx.coroutines.CancellationException("已取消")
+        while (task.state == TaskState.PAUSED) {
+            java.util.concurrent.locks.LockSupport.parkNanos(100_000_000L)
+            if (jobs[task.id]?.isActive == false) throw kotlinx.coroutines.CancellationException("已取消")
+        }
+    }
+
     fun cancel(id: Long) {
         val t = tasks.firstOrNull { it.id == id } ?: return
-        if (t.state != TaskState.RUNNING && t.state != TaskState.QUEUED) return
-        jobs[id]?.cancel()
+        if (t.state != TaskState.RUNNING && t.state != TaskState.QUEUED && t.state != TaskState.PAUSED) return
+        pauseDetails.remove(id)
         t.state = TaskState.ERROR
         t.detail = "已取消"
+        jobs[id]?.cancel()
     }
 
     fun clearFinished() {
@@ -76,12 +116,13 @@ object DownloadCenter {
             task.detail = "连接中…"
             if (req.isHls) {
                 Hls.download(req.url, req.headers, tmp) { p ->
-                    if (jobs[task.id]?.isActive == false) throw kotlinx.coroutines.CancellationException("已取消")
+                    checkpoint(task)
                     task.progress = p
                     task.detail = "下载中 ${(p * 100).toInt()}%"
                 }
             } else {
                 Net.downloadToFile(req.url, req.headers, tmp) { p, msg ->
+                    checkpoint(task)
                     task.progress = p
                     task.detail = if (p > 0f) "下载中 ${(p * 100).toInt()}%  $msg" else "下载中 $msg"
                 }
@@ -90,8 +131,7 @@ object DownloadCenter {
             task.detail = "写入相册…"
             task.savedTo = Saver.save(task.fileName, req.mime, req.kind, tmp)
             tmp.delete()
-            task.progress = 1f
-            task.state = TaskState.DONE
+            markDone(task)
             task.detail = "已完成"
         } catch (ce: kotlinx.coroutines.CancellationException) {
             tmp.delete()
@@ -102,6 +142,7 @@ object DownloadCenter {
             task.state = TaskState.ERROR
             task.detail = if (jobs[task.id]?.isActive == false) "已取消" else (e.message?.take(80) ?: "下载失败")
         } finally {
+            pauseDetails.remove(task.id)
             jobs.remove(task.id)
         }
     }
@@ -129,11 +170,13 @@ object DownloadCenter {
             task.state = TaskState.RUNNING
             task.detail = "视频轨连接中…"
             Net.downloadToFile(v.url, headers, vTmp) { p, msg ->
+                checkpoint(task)
                 task.progress = p * 0.45f
                 task.detail = "视频轨 ${(p * 100).toInt()}%  $msg"
             }
             task.detail = "音频轨连接中…"
             Net.downloadToFile(a.url, headers, aTmp) { p, msg ->
+                checkpoint(task)
                 task.progress = 0.45f + p * 0.45f
                 task.detail = "音频轨 ${(p * 100).toInt()}%  $msg"
             }
@@ -152,8 +195,7 @@ object DownloadCenter {
                 task.savedTo = "$vPath\n$aPath"
                 task.detail = "合并失败，已分别保存两条"
             }
-            task.progress = 1f
-            task.state = TaskState.DONE
+            markDone(task)
         } catch (ce: kotlinx.coroutines.CancellationException) {
             task.state = TaskState.ERROR
             task.detail = "已取消"
@@ -164,6 +206,68 @@ object DownloadCenter {
             vTmp.delete()
             aTmp.delete()
             outTmp.delete()
+            pauseDetails.remove(task.id)
+            jobs.remove(task.id)
+        }
+    }
+
+    /**
+     * 文档类任务（PDF / EPUB 等电子书）：先执行下载与内容校验得到临时文件，
+     * 再写入系统 Download/盒记 目录，全程 MediaStore 无需存储权限。
+     */
+    fun submitDoc(
+        title: String,
+        baseName: String,
+        ext: String,
+        work: suspend (onProgress: (Float, String) -> Unit) -> File
+    ): DTask {
+        seq += 1
+        val clean = safeName(baseName).take(80).ifBlank { "电子书" }
+        val fileName = if (clean.lowercase().endsWith(".$ext")) clean else "$clean.$ext"
+        val name = safeName(Dates.stamp() + "-" + fileName)
+        val task = DTask(seq, title, "file", name)
+        tasks.add(0, task)
+        jobs[task.id] = scope.launch { runDoc(task, ext, work) }
+        return task
+    }
+
+    private suspend fun runDoc(
+        task: DTask,
+        ext: String,
+        work: suspend (onProgress: (Float, String) -> Unit) -> File
+    ) {
+        var produced: File? = null
+        try {
+            task.state = TaskState.RUNNING
+            task.detail = "准备下载…"
+            val file = work { p, msg ->
+                checkpoint(task)
+                task.progress = p
+                task.detail = msg
+            }
+            produced = file
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            task.detail = "写入 Download/盒记…"
+            val mime = when (ext.lowercase()) {
+                "pdf" -> "application/pdf"
+                "epub" -> "application/epub+zip"
+                "mobi" -> "application/x-mobipocket-ebook"
+                "azw3" -> "application/vnd.amazon.ebook"
+                "txt" -> "text/plain"
+                else -> "application/octet-stream"
+            }
+            task.savedTo = Saver.saveDoc(task.fileName, mime, file)
+            markDone(task)
+            task.detail = "已完成"
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            task.state = TaskState.ERROR
+            task.detail = "已取消"
+        } catch (e: Exception) {
+            task.state = TaskState.ERROR
+            task.detail = if (jobs[task.id]?.isActive == false) "已取消" else (e.message?.take(90) ?: "下载失败")
+        } finally {
+            runCatching { produced?.delete() }
+            pauseDetails.remove(task.id)
             jobs.remove(task.id)
         }
     }

@@ -2,6 +2,7 @@ package com.mintbox.app.ui.book
 
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,9 +52,13 @@ import com.mintbox.app.ui.kit.CardBox
 import com.mintbox.app.ui.kit.EmojiAvatar
 import com.mintbox.app.ui.kit.EmptyBox
 import com.mintbox.app.ui.kit.HairLine
+import com.mintbox.app.ui.kit.LargeTitle
+import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SectionTitle
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
+import com.mintbox.app.ui.theme.BrandGradBottom
+import com.mintbox.app.ui.theme.BrandGradTop
 import com.mintbox.app.ui.theme.Mint
 import com.mintbox.app.ui.theme.MintDeep
 import com.mintbox.app.ui.theme.Sub
@@ -82,59 +87,61 @@ fun BookHome(go: (Route) -> Unit) {
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("盒记", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text(
-                    "${Dates.monthKey().substringBefore("-")}年${Dates.monthKey().substringAfter("-")}月 · 账本",
-                    fontSize = 12.sp,
-                    color = Sub
-                )
-            }
-            Text(
-                "记一笔",
-                fontSize = 13.sp,
-                color = Color.White,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Mint)
-                    .clickable { go(Route.TxnEdit()) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+        LargeTitle(
+            "万象盒",
+            "${Dates.monthKey().substringBefore("-")}年${Dates.monthKey().substringAfter("-")}月 · 本地账本"
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(Color(0xD9FFFFFF), Color(0xB8EBE6FF))))
+                .border(1.dp, Color(0xE8FFFFFF), RoundedCornerShape(18.dp))
+                .clickable { go(Route.TxnEdit()) },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("记一笔", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MintDeep)
         }
 
         // 本月概览
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(
-                    Brush.linearGradient(listOf(Color(0xFF17C79C), Color(0xFF0C9878)))
+                    Brush.linearGradient(listOf(BrandGradTop, BrandGradBottom))
                 )
-                .padding(18.dp)
+                .padding(22.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("本月支出", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("本月支出", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                 Text(
                     "¥ ${Money.group(stat.expense)}",
                     color = Color.White,
-                    fontSize = 32.sp,
+                    fontSize = 38.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("本月收入", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
-                        Text("¥ ${Money.group(stat.income)}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("本月收入", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                        Text("¥ ${Money.group(stat.income)}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text("结余", color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                    Box(Modifier.width(0.5.dp).height(34.dp).background(Color.White.copy(alpha = 0.25f)))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("结余", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
                         Text(
                             "¥ ${Money.group(stat.income - stat.expense)}",
                             color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -149,8 +156,9 @@ fun BookHome(go: (Route) -> Unit) {
                     )
                     Text(
                         "预算 ¥${Money.group(budget)} · 已用 ${(frac * 100).toInt()}%",
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp
+                        color = Color.White.copy(alpha = 0.88f),
+                        fontSize = 11.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             }
@@ -172,17 +180,22 @@ fun BookHome(go: (Route) -> Unit) {
             items(accounts) { row ->
                 Column(
                     Modifier
-                        .width(132.dp)
+                        .width(126.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EmojiAvatar(accountEmoji(row.account.type), 26, Color(0xFFF1F7F4))
-                        Spacer(Modifier.width(6.dp))
-                        Text(row.account.name, fontSize = 12.sp, color = Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    EmojiAvatar(accountEmoji(row.account.type), 34, Color(0xFFF2F2F7))
+                    Text(
+                        row.account.name,
+                        fontSize = 12.sp,
+                        color = Sub,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     Text(
                         "¥ ${Money.group(row.balance)}",
                         fontSize = 15.sp,
@@ -223,12 +236,20 @@ private fun QuickEntry(emoji: String, label: String, modifier: Modifier = Modifi
             .clip(RoundedCornerShape(16.dp))
             .background(Color.White)
             .clickable { onClick() }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(emoji, fontSize = 18.sp)
-        Spacer(Modifier.height(4.dp))
-        Text(label, fontSize = 12.sp, color = Sub)
+        Box(
+            Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(com.mintbox.app.ui.theme.MintSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(emoji, fontSize = 20.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink)
     }
 }
 
@@ -244,7 +265,7 @@ fun TxnItem(t: TxnRow, onClick: (() -> Unit)? = null) {
         EmojiAvatar(
             emoji = if (t.kind == KIND_TRANSFER) "🔁" else t.categoryEmoji.ifBlank { "⋯" },
             size = 38,
-            bg = Color(0xFFF1F7F4)
+            bg = Color(0xFFF2F2F7)
         )
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {

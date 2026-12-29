@@ -14,8 +14,9 @@ object MediaParser {
         return when {
             url.contains("bilibili.com") || url.contains("b23.tv") -> BiliParser.parse(url)
             url.contains("douyin.com") || url.contains("iesdouyin.com") -> DouyinParser.parse(url)
-            url.contains(".m3u8") -> DirectParser.hls(url)
-            else -> DirectParser.file(url)
+            url.lowercase().substringBefore('?').contains(".m3u8") -> DirectParser.hls(url)
+            WebVideoParser.isDirectMediaUrl(url) -> DirectParser.file(url)
+            else -> WebVideoParser.parse(url)
         }
     }
 

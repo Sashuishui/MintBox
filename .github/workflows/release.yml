@@ -92,7 +92,7 @@ jobs:
             gh release upload "$TAG" "out/MintNote-$TAG.apk" --clobber
           else
             gh release create "$TAG" "out/MintNote-$TAG.apk" \
-              --title "盒记 MintNote $TAG" \
+              --title "万象盒 MintBox $TAG" \
               --generate-notes
           fi
           echo "已发布：${{ github.server_url }}/${{ github.repository }}/releases/tag/$TAG"

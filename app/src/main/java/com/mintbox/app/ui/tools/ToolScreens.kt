@@ -679,7 +679,7 @@ fun DiceTool(back: () -> Unit) {
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF1F7F4))
+                        .background(Color(0xFFF2F2F7))
                         .clickable {
                             rolling = true
                             dice = Random.nextInt(1, 7)

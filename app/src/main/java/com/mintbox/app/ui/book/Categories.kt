@@ -140,7 +140,7 @@ fun CategoriesScreen(back: () -> Unit) {
                             color = MintDeep,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFF1F7F4))
+                                .background(Color(0xFFF2F2F7))
                                 .clickable { editing = c }
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         )
@@ -239,7 +239,7 @@ private fun CategoryDialog(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (e == emoji) MintSoft else Color(0xFFF5F9F7))
+                                    .background(if (e == emoji) MintSoft else Color(0xFFF2F2F7))
                                     .clickable { emoji = e }
                                     .padding(top = 5.dp)
                             )
