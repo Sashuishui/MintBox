@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mintbox.app.Store
+import com.mintbox.app.core.AvgCalc
 import com.mintbox.app.core.Dates
 import com.mintbox.app.core.Money
 import com.mintbox.app.data.CatSum
@@ -46,6 +47,7 @@ import com.mintbox.app.data.KIND_EXPENSE
 import com.mintbox.app.data.KIND_INCOME
 import com.mintbox.app.data.MonthStat
 import com.mintbox.app.data.Repo
+import com.mintbox.app.data.TxnRow
 import com.mintbox.app.ui.kit.CardBox
 import com.mintbox.app.ui.kit.EmptyBox
 import com.mintbox.app.ui.kit.SegTabs
@@ -64,6 +66,27 @@ fun StatsScreen(back: () -> Unit) {
     var stat by remember { mutableStateOf(MonthStat(0, 0)) }
     var budget by remember { mutableStateOf(0L) }
     var editBudget by remember { mutableStateOf(false) }
+    // 均收支卡与其下方分类占比共享的周期、收支与窗口状态
+    var avgPeriod by remember { mutableStateOf(AvgCalc.PERIOD_DAY) }
+    var avgKind by remember { mutableStateOf(0) } // 0 支出 1 收入
+    var avgTxns by remember { mutableStateOf(emptyList<TxnRow>()) }
+
+    LaunchedEffect(Store.rev) {
+        avgTxns = Repo.txns(0L, System.currentTimeMillis() + 31L * 86_400_000L)
+    }
+
+    val avgRes = remember(avgTxns, avgPeriod, avgKind) {
+        val k = if (avgKind == 1) KIND_INCOME else KIND_EXPENSE
+        AvgCalc.compute(avgTxns.filter { it.kind == k }.map { it.date to it.amount }, avgPeriod, System.currentTimeMillis())
+    }
+    val avgCats: List<CatSum> = remember(avgTxns, avgKind, avgRes) {
+        val k = if (avgKind == 1) KIND_INCOME else KIND_EXPENSE
+        avgTxns.filter { it.kind == k && it.date >= avgRes.windowStartMs && it.date < avgRes.windowEndMs }
+            .groupBy { it.categoryName.ifBlank { "未分类" } to it.categoryEmoji.ifBlank { "🏷️" } }
+            .map { (key, list) -> CatSum(key.first, key.second, list.sumOf { it.amount }) }
+            .sortedByDescending { it.amount }
+    }
+    val avgCatTotal = avgCats.sumOf { it.amount }
 
     LaunchedEffect(Store.rev, month, kind) {
         val k = if (kind == 0) KIND_EXPENSE else KIND_INCOME
@@ -125,14 +148,23 @@ fun StatsScreen(back: () -> Unit) {
             }
         }
 
+        // 均收支卡片（左上切换日/周/月/年均，右上切换收入/支出），与下方分类占比联动
+        AvgStatsCard(
+            periodIdx = avgPeriod,
+            onPeriodChange = { avgPeriod = it },
+            avgKind = avgKind,
+            onAvgKindChange = { avgKind = it },
+            res = avgRes
+        )
+
         // 分类占比
         CardBox {
             Text("分类占比", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            if (cats.isEmpty()) {
+            if (avgCats.isEmpty()) {
                 EmptyBox("没有数据")
             } else {
-                cats.forEach { c ->
-                    val frac = if (sum > 0) c.amount.toFloat() / sum else 0f
+                avgCats.forEach { c ->
+                    val frac = if (avgCatTotal > 0) c.amount.toFloat() / avgCatTotal else 0f
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${c.emoji} ${c.name}", fontSize = 12.sp, color = Ink, modifier = Modifier.weight(1f))
@@ -191,6 +223,7 @@ fun StatsScreen(back: () -> Unit) {
                 }
             }
         }
+
 
         Spacer(Modifier.height(18.dp))
     }
