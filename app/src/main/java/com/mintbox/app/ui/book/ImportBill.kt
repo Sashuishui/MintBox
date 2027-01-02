@@ -4,7 +4,6 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,16 +19,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,17 +38,16 @@ import com.mintbox.app.data.ImportPlan
 import com.mintbox.app.data.KIND_TRANSFER
 import com.mintbox.app.data.Repo
 import com.mintbox.app.ui.Route
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.GhostButton
-import com.mintbox.app.ui.kit.HairLine
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.SecondaryButton
 import com.mintbox.app.ui.kit.InfoRow
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SectionTitle
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.AccentSoft
 import com.mintbox.app.ui.theme.Sub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -118,7 +114,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
     ) {
         TopBar("导入外部账单", back)
 
-        CardBox {
+        Group {
             Text("从别的记账软件搬过来", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Ink)
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -130,7 +126,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
         }
 
         err?.let {
-            CardBox {
+            Group {
                 Text(it, fontSize = 12.sp, color = ExpenseC)
             }
         }
@@ -141,7 +137,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircularProgressIndicator(color = MintDeep, strokeWidth = 2.dp)
+                CircularProgressIndicator(color = Accent, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
                 Text("正在读账单…", fontSize = 12.sp, color = Sub)
             }
@@ -150,8 +146,8 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
         // ---------- 导入完成 ----------
         val dc = doneCount
         if (dc != null) {
-            CardBox {
-                Text("导入完成", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MintDeep)
+            Group {
+                Text("导入完成", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Accent)
                 InfoRow("写入流水", "$dc 笔")
                 if (doneSkipped > 0) InfoRow("跳过重复", "$doneSkipped 笔")
                 if (doneNewCat > 0) InfoRow("新建分类", "$doneNewCat 个")
@@ -162,7 +158,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
                 plan = null
                 picker.launch(arrayOf("*/*"))
             }
-            GhostButton("去看看账单") { go(Route.TxnList) }
+            SecondaryButton("去看看账单") { go(Route.TxnList) }
         }
 
         // ---------- 预览 ----------
@@ -173,7 +169,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
             val transferCount = p.rows.count { it.kind == KIND_TRANSFER }
 
             SectionTitle("导入预览")
-            CardBox {
+            Group {
                 Text(fileName, fontSize = 12.sp, color = Sub, maxLines = 1)
                 Spacer(Modifier.height(6.dp))
                 InfoRow("可导入", "${p.rows.size} 笔")
@@ -203,7 +199,7 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
 
             if (p.newCategories.isNotEmpty()) {
                 SectionTitle("会自动新建的分类（${p.newCategories.size}）")
-                CardBox {
+                Group {
                     Text(
                         p.newCategories.joinToString("、") { it.first },
                         fontSize = 12.sp,
@@ -213,13 +209,13 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
             }
             if (p.newAccounts.isNotEmpty()) {
                 SectionTitle("会自动新建的账户（${p.newAccounts.size}）")
-                CardBox {
+                Group {
                     Text(p.newAccounts.joinToString("、"), fontSize = 12.sp, color = Ink)
                 }
             }
 
             if (p.rows.isEmpty()) {
-                CardBox {
+                Group {
                     Text(
                         "这个文件的记录都已经在账本里了，没有新东西可导入。",
                         fontSize = 12.sp,
@@ -245,13 +241,13 @@ fun ImportBillScreen(back: () -> Unit, go: (Route) -> Unit) {
                     }
                 }
             }
-            GhostButton("换个文件") { picker.launch(arrayOf("*/*")) }
+            SecondaryButton("换个文件") { picker.launch(arrayOf("*/*")) }
         }
 
         // ---------- 初始 ----------
         if (plan == null && dc == null && !busy) {
             PrimaryButton("选择账单文件") { picker.launch(arrayOf("*/*")) }
-            CardBox {
+            Group {
                 Text("怎么导出？", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Ink)
                 Text(
                     "薄荷记账：更多 → 数据导出 → 账单，得到一个 .csv 文件，直接把那个文件选进来就行。\n" +
@@ -271,10 +267,10 @@ private fun Chip(text: String) {
     Text(
         text,
         fontSize = 10.sp,
-        color = MintDeep,
+        color = Accent,
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(MintSoft)
+            .background(AccentSoft)
             .padding(horizontal = 8.dp, vertical = 3.dp)
     )
 }

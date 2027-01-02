@@ -1,6 +1,9 @@
 package com.mintbox.app.ui.book
 
 import android.app.DatePickerDialog
+import com.mintbox.app.ui.kit.categoryIcon
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,26 +17,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -49,19 +48,20 @@ import com.mintbox.app.data.KIND_EXPENSE
 import com.mintbox.app.data.KIND_INCOME
 import com.mintbox.app.data.KIND_TRANSFER
 import com.mintbox.app.data.Repo
-import com.mintbox.app.data.accountEmoji
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.accountIcon
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.LineC
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.AccentSoft
 import com.mintbox.app.ui.theme.Sub
+import com.mintbox.app.ui.theme.PageBg
+import com.mintbox.app.ui.theme.Tertiary
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -165,7 +165,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
         }
 
         // 金额
-        CardBox {
+        Group {
             Text("金额", fontSize = 13.sp, color = Sub, modifier = Modifier.align(Alignment.CenterHorizontally))
             Row(
                 Modifier.fillMaxWidth(),
@@ -183,7 +183,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
                     modifier = Modifier.width((amount.length.coerceAtLeast(4).coerceAtMost(16) * 21 + 12).dp),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(com.mintbox.app.ui.theme.Mint),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(com.mintbox.app.ui.theme.Accent),
                     textStyle = androidx.compose.ui.text.TextStyle(
                         fontSize = 36.sp,
                         fontWeight = FontWeight.Bold,
@@ -195,7 +195,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
                             if (amount.isEmpty()) {
                                 Text(
                                     "0.00", fontSize = 36.sp, fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFC7C7CC),
+                                    color = Tertiary,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -215,7 +215,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
 
         // 分类
         if (kind != KIND_TRANSFER) {
-            CardBox {
+            Group {
                 Text("分类", fontSize = 12.sp, color = Sub)
                 cats.chunked(4).forEach { rowCats ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,7 +229,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
         }
 
         // 账户
-        CardBox {
+        Group {
             Text(if (kind == KIND_TRANSFER) "转出账户" else "账户", fontSize = 12.sp, color = Sub)
             AccChips(accounts, accountId) { accountId = it }
             if (kind == KIND_TRANSFER) {
@@ -239,7 +239,7 @@ fun TxnEdit(id: Long, back: () -> Unit) {
         }
 
         // 时间 / 备注
-        CardBox {
+        Group {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("日期", fontSize = 13.sp, color = Sub, modifier = Modifier.width(52.dp))
                 Text(
@@ -252,9 +252,9 @@ fun TxnEdit(id: Long, back: () -> Unit) {
                         .clickable { pickDate() }
                         .padding(vertical = 6.dp)
                 )
-                Text("改时间", fontSize = 12.sp, color = Mint, modifier = Modifier.clickable { pickTime() })
+                Text("改时间", fontSize = 12.sp, color = Accent, modifier = Modifier.clickable { pickTime() })
             }
-            MintField(note, { note = it }, "备注（可空）")
+            Field(note, { note = it }, "备注（可空）")
         }
 
         PrimaryButton(if (id > 0L) "保存修改" else "保存") {
@@ -289,14 +289,19 @@ private fun CatCell(c: Category, on: Boolean, modifier: Modifier = Modifier, onC
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(if (on) MintSoft else Color(0xFFF2F2F7))
+            .background(if (on) AccentSoft else PageBg)
             .clickable { onClick() }
             .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(c.emoji, fontSize = 17.sp)
+        Icon(
+            categoryIcon(c.icon),
+            contentDescription = null,
+            tint = if (on) Accent else Sub,
+            modifier = Modifier.size(20.dp)
+        )
         Spacer(Modifier.height(3.dp))
-        Text(c.name, fontSize = 11.sp, color = if (on) MintDeep else Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(c.name, fontSize = 11.sp, color = if (on) Accent else Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -311,17 +316,22 @@ private fun AccChips(accounts: List<AccountRow>, selected: Long, onSelect: (Long
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (on) MintSoft else Color(0xFFF2F2F7))
+                            .background(if (on) AccentSoft else PageBg)
                             .clickable { onSelect(row.account.id) }
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(accountEmoji(row.account.type), fontSize = 15.sp)
+                        Icon(
+                            accountIcon(row.account.type),
+                            contentDescription = null,
+                            tint = if (on) Accent else Sub,
+                            modifier = Modifier.size(18.dp)
+                        )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             row.account.name,
                             fontSize = 11.sp,
-                            color = if (on) MintDeep else Sub,
+                            color = if (on) Accent else Sub,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

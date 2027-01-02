@@ -11,15 +11,19 @@ object Pref {
         sp = c.getSharedPreferences("mintbox", Context.MODE_PRIVATE)
     }
 
-    /** B 站登录态，用于提升清晰度；仅存本机 */
-    var sessdata: String
-        get() = sp.getString("sessdata", "").orEmpty()
-        set(v) = sp.edit { putString("sessdata", v.trim()) }
+    /**
+     * 各平台登录 Cookie（「我的 → 配置」里填，仅存本机）。
+     *
+     * B 站兼容 v2.1 及以前只存的 SESSDATA：没填新 Cookie 时自动把它拼成 Cookie 头。
+     */
+    fun cookie(domain: String): String {
+        val saved = sp.getString("cookie_$domain", "").orEmpty()
+        if (saved.isNotBlank()) return saved
+        val legacy = sp.getString("sessdata", "").orEmpty()
+        return if (domain == "bilibili.com" && legacy.isNotBlank()) "SESSDATA=$legacy" else ""
+    }
 
-    /** 抖音图文默认去水印 */
-    var noWatermark: Boolean
-        get() = sp.getBoolean("nowm", true)
-        set(v) = sp.edit { putBoolean("nowm", v) }
+    fun setCookie(domain: String, value: String) = sp.edit { putString("cookie_$domain", value.trim()) }
 
     /** 上次静默检查更新的时间戳 */
     var lastUpdateCheck: Long
@@ -81,4 +85,26 @@ object Pref {
     var bookSourcesInited: Boolean
         get() = sp.getBoolean("bookSourcesInitedV1", false)
         set(v) = sp.edit { putBoolean("bookSourcesInitedV1", v) }
+
+    // ---------------- 外观（「我的 → 设置」） ----------------
+
+    /** 外观模式：light / dark / system */
+    var themeMode: String
+        get() = sp.getString("themeMode", "light").orEmpty()
+        set(v) = sp.edit { putString("themeMode", v) }
+
+    /** 主题风格 id：aqua / mars / morandi / amber / haze */
+    var themeStyle: String
+        get() = sp.getString("themeStyle", "aqua").orEmpty()
+        set(v) = sp.edit { putString("themeStyle", v) }
+
+    /** 字号缩放比例：0.9 / 1 / 1.15 / 1.3 */
+    var fontScale: Float
+        get() = sp.getFloat("fontScale", 1f)
+        set(v) = sp.edit { putFloat("fontScale", v) }
+
+    /** 记账首页是否显示日历视图卡片 */
+    var calendarOn: Boolean
+        get() = sp.getBoolean("calendarOn", true)
+        set(v) = sp.edit { putBoolean("calendarOn", v) }
 }

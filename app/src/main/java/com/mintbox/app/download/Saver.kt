@@ -21,9 +21,9 @@ object Saver {
             else -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
         }
         val relative = when (kind) {
-            "audio" -> Environment.DIRECTORY_MUSIC + "/盒记"
-            "image" -> Environment.DIRECTORY_PICTURES + "/盒记"
-            else -> Environment.DIRECTORY_MOVIES + "/盒记"
+            "audio" -> Environment.DIRECTORY_MUSIC + "/万象盒"
+            "image" -> Environment.DIRECTORY_PICTURES + "/万象盒"
+            else -> Environment.DIRECTORY_MOVIES + "/万象盒"
         }
 
         val values = ContentValues().apply {
@@ -42,11 +42,11 @@ object Saver {
         return "$relative/$displayName"
     }
 
-    /** 文档类（PDF / 文本）写到 Download/盒记，同样不需要存储权限 */
+    /** 文档类（PDF / 文本）写到 Download/万象盒，同样不需要存储权限 */
     fun saveDoc(displayName: String, mime: String, src: File): String {
         val ctx = App.ctx
         val resolver = ctx.contentResolver
-        val relative = Environment.DIRECTORY_DOWNLOADS + "/盒记"
+        val relative = Environment.DIRECTORY_DOWNLOADS + "/万象盒"
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)

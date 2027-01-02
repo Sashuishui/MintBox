@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 data class TocChapter(val name: String, val url: String)
 

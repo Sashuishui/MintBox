@@ -1,6 +1,9 @@
 package com.mintbox.app.ui.download
 
 import androidx.compose.foundation.background
+import com.mintbox.app.ui.kit.SecondaryButton
+import com.mintbox.app.ui.kit.AppDialog
+import com.mintbox.app.ui.kit.AppIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,15 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,19 +44,20 @@ import com.mintbox.app.download.NovelToc
 import com.mintbox.app.download.Pref
 import com.mintbox.app.download.SourceEntry
 import com.mintbox.app.download.buildNovelToFile
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.EmptyBox
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.EmptyState
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PillRow
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.AccentSoft
 import com.mintbox.app.ui.theme.Sub
-import com.mintbox.app.ui.theme.SurfaceSoft
+import com.mintbox.app.ui.theme.FillSoft
+import com.mintbox.app.ui.theme.WarnC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -114,71 +116,58 @@ fun BookDownloadTab(
     // 需要登录提示弹窗
     var loginPromptBook by remember { mutableStateOf<BookItem?>(null) }
     loginPromptBook?.let { b ->
-        AlertDialog(
-            onDismissRequest = { loginPromptBook = null },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("Z-Library 下载需登录", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink) },
-            text = { Text("Z-Library 官方接口允许匿名检索，但下载电子书文件需要登录账号。在书源列表中点击 Z-Library 右侧「修改」即可登录。你也可以用浏览器打开这本书的官方页面登录下载。", fontSize = 13.sp, color = Sub, lineHeight = 19.sp) },
-            confirmButton = {
-                TextButton(onClick = {
-                    loginPromptBook = null
-                    val zKey = allSources.firstOrNull { it.kind == "zlib" }?.key ?: "builtin:zlib"
-                    onOpenSourceEdit(zKey)
-                }) { Text("去登录", color = MintDeep) }
+        AppDialog(
+            title = "Z-Library 下载需登录",
+            onDismiss = { loginPromptBook = null },
+            confirmText = "浏览器打开",
+            onConfirm = {
+                openInBrowser(ctx, b.detailUrl)
+                loginPromptBook = null
             },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        openInBrowser(ctx, b.detailUrl)
-                        loginPromptBook = null
-                    }) { Text("浏览器打开", color = MintDeep) }
-                    TextButton(onClick = { loginPromptBook = null }) { Text("取消", color = Sub) }
-                }
-            }
-        )
+            dismissText = "知道了"
+        ) {
+            Text("Z-Library 官方接口允许匿名检索，但下载电子书文件需要登录账号。请先在「我的 → 配置」里登录 Z-Library。", fontSize = 13.sp, color = Sub)
+        }
     }
 
     // 安娜的档案下载方案弹窗
     var annaPlanDialog by remember { mutableStateOf<Pair<BookItem, com.mintbox.app.download.AnnaDownloadPlan>?>(null) }
     var preparingAnna by remember { mutableStateOf(false) }
     annaPlanDialog?.let { (b, plan) ->
-        AlertDialog(
-            onDismissRequest = { annaPlanDialog = null },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("下载《${b.title.take(18)}》", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        if (plan.directUrls.isNotEmpty()) "已在这本书的详情页找到可直连的文件地址，可尝试直接下载；若失败，推荐用浏览器打开官方慢速下载页完成验证后下载。"
-                        else "安娜的档案网页下载需要在官方慢速下载页完成倒计时或人机验证。推荐用浏览器打开下载页，或用下方慢速下载链接。",
-                        fontSize = 13.sp,
-                        color = Sub,
-                        lineHeight = 19.sp
-                    )
-                    if (plan.directUrls.isNotEmpty()) {
-                        PrimaryButton("直接下载电子书文件") {
-                            val target = plan.directUrls.first()
-                            annaPlanDialog = null
-                            DownloadCenter.submitDoc(b.title, "${b.title}.${b.ext}", b.ext) { onP ->
-                                BookClient.downloadFromDirectUrl(ctx, target, b.ext, mapOf("Referer" to b.detailUrl), onP)
-                            }
-                            notice = "已提交安娜的档案直链下载，见下方「下载任务」"
-                            noticeOk = true
-                        }
+        AppDialog(
+            title = "下载《${b.title.take(18)}》",
+            onDismiss = { annaPlanDialog = null },
+            dismissText = "取消"
+        ) {
+            Text(
+                if (plan.directUrls.isNotEmpty())
+                    "已找到可直连的文件地址，可先尝试直接下载；若失败，再用浏览器打开官方慢速下载页完成验证后下载。"
+                else
+                    "安娜的档案网页下载需要在官方慢速下载页完成倒计时或人机验证，推荐用浏览器打开下载页。",
+                fontSize = 13.sp,
+                color = Sub
+            )
+            if (plan.directUrls.isNotEmpty()) {
+                PrimaryButton("直接下载电子书文件") {
+                    val target = plan.directUrls.first()
+                    annaPlanDialog = null
+                    DownloadCenter.submitDoc(b.title, "${b.title}.${b.ext}", b.ext) { onP ->
+                        BookClient.downloadFromDirectUrl(ctx, target, b.ext, mapOf("Referer" to b.detailUrl), onP)
                     }
-                    PrimaryButton("浏览器打开下载页") {
-                        openInBrowser(ctx, plan.pageUrls.firstOrNull() ?: b.detailUrl)
-                        annaPlanDialog = null
-                    }
+                    notice = "已提交安娜的档案直链下载，见下方「下载任务」"
+                    noticeOk = true
                 }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { annaPlanDialog = null }) { Text("取消", color = Sub) }
+                SecondaryButton("浏览器打开下载页") {
+                    openInBrowser(ctx, plan.pageUrls.firstOrNull() ?: b.detailUrl)
+                    annaPlanDialog = null
+                }
+            } else {
+                PrimaryButton("浏览器打开下载页") {
+                    openInBrowser(ctx, plan.pageUrls.firstOrNull() ?: b.detailUrl)
+                    annaPlanDialog = null
+                }
             }
-        )
+        }
     }
 
     fun runSearch(qRaw: String = keyword, onlyEntry: SourceEntry? = selectedEntry) {
@@ -261,13 +250,13 @@ fun BookDownloadTab(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CardBox {
+        Group {
             // iOS 风格书源列表入口行
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceSoft)
+                    .background(FillSoft)
                     .clickable { onOpenSourceList() }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -287,10 +276,10 @@ fun BookDownloadTab(
                 Text(
                     if (Pref.zlibUkey.isNotBlank()) "Z-Lib 已登录" else "Z-Lib 未登录",
                     fontSize = 10.sp,
-                    color = if (Pref.zlibUkey.isNotBlank()) MintDeep else Sub,
+                    color = if (Pref.zlibUkey.isNotBlank()) Accent else Sub,
                     modifier = Modifier
                         .clip(RoundedCornerShape(5.dp))
-                        .background(if (Pref.zlibUkey.isNotBlank()) MintSoft else SurfaceSoft)
+                        .background(if (Pref.zlibUkey.isNotBlank()) AccentSoft else FillSoft)
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -316,7 +305,7 @@ fun BookDownloadTab(
                 }
             )
 
-            MintField(keyword, { keyword = it }, "输入书名、作者或关键词")
+            Field(keyword, { keyword = it }, "输入书名、作者或关键词")
             PrimaryButton(if (loading) "图书检索中…" else "搜索图书", enabled = !loading) { runSearch() }
 
             PillRow(items = listOf("全部格式", "EPUB", "PDF", "MOBI"), selected = fmtIdx) { idx ->
@@ -362,7 +351,7 @@ fun BookDownloadTab(
             Text(
                 notice,
                 fontSize = 12.sp,
-                color = if (noticeOk || notice.startsWith("已")) MintDeep else ExpenseC,
+                color = if (noticeOk || notice.startsWith("已")) Accent else ExpenseC,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -435,13 +424,13 @@ fun BookDownloadTab(
 
         if (!loading && books.isEmpty()) {
             if (summary.isNotBlank()) {
-                EmptyBox("未找到结果，换个关键词或书源试试", "🔍")
+                EmptyState("未找到结果，换个关键词或书源试试", AppIcons.search)
             }
             if (history.isNotEmpty()) {
-                CardBox {
+                Group {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("搜索历史", fontSize = 12.sp, color = Sub, modifier = Modifier.weight(1f))
-                        Text("清空", fontSize = 12.sp, color = MintDeep, modifier = Modifier.clickable { history = emptyList(); Pref.bookHistory = "" }.padding(4.dp))
+                        Text("清空", fontSize = 12.sp, color = Accent, modifier = Modifier.clickable { history = emptyList(); Pref.bookHistory = "" }.padding(4.dp))
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         history.chunked(3).forEach { rowItems ->
@@ -454,7 +443,7 @@ fun BookDownloadTab(
                                         maxLines = 1,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(percent = 50))
-                                            .background(SurfaceSoft)
+                                            .background(FillSoft)
                                             .clickable { runSearch(h) }
                                             .padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
@@ -464,7 +453,7 @@ fun BookDownloadTab(
                     }
                 }
             } else {
-                com.mintbox.app.ui.kit.EmptyBox("输入关键词，搜索图书与小说", "📚")
+                EmptyState("输入关键词，搜索图书与小说", AppIcons.book)
             }
         }
     }
@@ -501,78 +490,59 @@ private fun NovelDownloadDialog(
         loading = false
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        shape = RoundedCornerShape(22.dp),
-        title = {
-            Text(
-                "下载《${toc?.title?.take(20) ?: book.title.take(20)}》",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+    val t = toc
+    AppDialog(
+        title = "下载《${(t?.title ?: book.title).take(20)}》",
+        onDismiss = onDismiss,
+        confirmText = when {
+            loading || t == null -> null
+            rangeLimits.getOrElse(rangeIdx) { 0 } <= 0 -> "下载全文"
+            else -> "下载前 ${minOf(rangeLimits.getOrElse(rangeIdx) { 10 }, t.chapters.size)} 章"
+        },
+        onConfirm = if (loading || t == null) null else ({
+            val limit = rangeLimits.getOrElse(rangeIdx) { 0 }
+            val actualCount = if (limit <= 0) t.chapters.size else minOf(limit, t.chapters.size)
+            val isEpub = fmtIdx == 0
+            val ext = if (isEpub) "epub" else "txt"
+            val bookTitle = t.title.ifBlank { book.title }
+            val rangeTag = if (limit <= 0) "全文${actualCount}章" else "前${actualCount}章"
+            DownloadCenter.submitDoc(bookTitle, "${bookTitle}_${rangeTag}", ext) { onP ->
+                val tmp = File(ctx.cacheDir, "novel_${System.currentTimeMillis()}.$ext")
+                buildNovelToFile(
+                    source = source,
+                    title = bookTitle,
+                    author = t.author.ifBlank { book.author },
+                    toc = t.chapters,
+                    limit = actualCount,
+                    formatEpub = isEpub,
+                    outFile = tmp,
+                    onProgress = onP
+                )
+            }
+            onSubmitted(
+                if (limit <= 0) "已加入下载任务：《$bookTitle》全文（共 $actualCount 章，${ext.uppercase()}）"
+                else "已加入下载任务：《$bookTitle》前 $actualCount 章（${ext.uppercase()}）"
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("书源：${source.bookSourceName}", fontSize = 12.sp, color = Sub)
-                when {
-                    loading -> Text("正在获取小说目录…", fontSize = 13.sp, color = MintDeep)
-                    err.isNotBlank() -> {
-                        Text("获取目录失败：$err", fontSize = 12.sp, color = ExpenseC, lineHeight = 18.sp)
-                        PrimaryButton("重新获取目录") { reloadTick++ }
-                    }
-                    toc != null -> {
-                        val t = toc!!
-                        Text("作者：${t.author.ifBlank { "佚名" }} · 共 ${t.chapters.size} 章", fontSize = 12.sp, color = Ink)
-                        Text("文件格式", fontSize = 12.sp, color = Sub)
-                        SegTabs(listOf("EPUB（带目录）", "TXT 文本"), selected = fmtIdx) { fmtIdx = it }
-                        Text("下载范围", fontSize = 12.sp, color = Sub)
-                        val rangeLabels = listOf(
-                            "全文（${t.chapters.size} 章）",
-                            "前 10 章",
-                            "前 50 章",
-                            "前 100 章"
-                        )
-                        PillRow(items = rangeLabels, selected = rangeIdx) { rangeIdx = it }
-                    }
-                }
+            onDismiss()
+        }),
+        dismissText = "关闭"
+    ) {
+        Text("书源：${source.bookSourceName}", fontSize = 12.sp, color = Sub)
+        when {
+            loading -> Text("正在获取小说目录…", fontSize = 13.sp, color = Accent)
+            err.isNotBlank() -> {
+                Text("获取目录失败：$err", fontSize = 12.sp, color = ExpenseC)
+                PrimaryButton("重新获取目录") { reloadTick++ }
             }
-        },
-        confirmButton = {
-            if (!loading && toc != null) {
-                TextButton(onClick = {
-                    val t = toc ?: return@TextButton
-                    val limit = rangeLimits.getOrElse(rangeIdx) { 0 }
-                    val actualCount = if (limit <= 0) t.chapters.size else minOf(limit, t.chapters.size)
-                    val isEpub = fmtIdx == 0
-                    val ext = if (isEpub) "epub" else "txt"
-                    val bookTitle = t.title.ifBlank { book.title }
-                    val rangeTag = if (limit <= 0) "全文${actualCount}章" else "前${actualCount}章"
-                    DownloadCenter.submitDoc(bookTitle, "${bookTitle}_${rangeTag}", ext) { onP ->
-                        val tmp = File(ctx.cacheDir, "novel_${System.currentTimeMillis()}.$ext")
-                        buildNovelToFile(
-                            source = source,
-                            title = bookTitle,
-                            author = t.author.ifBlank { book.author },
-                            toc = t.chapters,
-                            limit = actualCount,
-                            formatEpub = isEpub,
-                            outFile = tmp,
-                            onProgress = onP
-                        )
-                    }
-                    onSubmitted(if (limit <= 0) "已加入下载任务：《$bookTitle》全文（共 $actualCount 章，${ext.uppercase()}）" else "已加入下载任务：《$bookTitle》前 $actualCount 章（${ext.uppercase()}）")
-                    onDismiss()
-                }) { Text(if (rangeLimits.getOrElse(rangeIdx) { 0 } <= 0) "下载全文" else "下载前 ${minOf(rangeLimits.getOrElse(rangeIdx) { 10 }, (toc?.chapters?.size ?: 10))} 章", color = MintDeep, fontWeight = FontWeight.SemiBold) }
+            t != null -> {
+                Text("作者：${t.author.ifBlank { "佚名" }} · 共 ${t.chapters.size} 章", fontSize = 12.sp, color = Ink)
+                Text("文件格式", fontSize = 12.sp, color = Sub)
+                SegTabs(listOf("EPUB（带目录）", "TXT 文本"), selected = fmtIdx) { fmtIdx = it }
+                Text("下载范围", fontSize = 12.sp, color = Sub)
+                PillRow(listOf("全文（${t.chapters.size} 章）", "前 10 章", "前 50 章", "前 100 章"), selected = rangeIdx) { rangeIdx = it }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("关闭", color = Sub) }
         }
-    )
+    }
 }
 
 @Composable
@@ -582,13 +552,13 @@ private fun SourceStatusCard(
     ok: Boolean,
     actions: List<Pair<String, () -> Unit>>
 ) {
-    CardBox(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Group(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(8.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(if (ok) Mint else Color(0xFFE69A3A))
+                    .background(if (ok) Accent else WarnC)
             )
             Spacer(Modifier.width(8.dp))
             Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink, modifier = Modifier.weight(1f))
@@ -603,11 +573,11 @@ private fun SourceStatusCard(
                             .weight(1f)
                             .height(34.dp)
                             .clip(RoundedCornerShape(9.dp))
-                            .background(if (highlight) Mint else MintSoft)
+                            .background(if (highlight) Accent else AccentSoft)
                             .clickable { action() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(label, fontSize = 11.sp, color = if (highlight) Color.White else MintDeep, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label, fontSize = 11.sp, color = if (highlight) Color.White else Accent, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -621,7 +591,7 @@ private fun BookCard(
     onDownload: () -> Unit,
     onOpenWeb: () -> Unit
 ) {
-    CardBox(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Group(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             RemoteThumb(book.cover, Modifier.size(width = 54.dp, height = 74.dp), corner = 6, fallbackText = if (book.source == "legado") "小说" else book.ext.uppercase().take(4))
             Spacer(Modifier.width(10.dp))
@@ -638,12 +608,12 @@ private fun BookCard(
             Text(
                 book.sourceLabel,
                 fontSize = 10.sp,
-                color = MintDeep,
+                color = Accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))
-                    .background(MintSoft)
+                    .background(AccentSoft)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
             Text(
@@ -653,7 +623,7 @@ private fun BookCard(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(5.dp))
-                    .background(SurfaceSoft)
+                    .background(FillSoft)
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             )
             if (book.sizeText.isNotBlank()) Text(book.sizeText, fontSize = 11.sp, color = Sub)
@@ -665,7 +635,7 @@ private fun BookCard(
                     .weight(1f)
                     .height(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Mint)
+                    .background(Accent)
                     .clickable { onDownload() },
                 contentAlignment = Alignment.Center
             ) { Text("下载", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White) }
@@ -674,7 +644,7 @@ private fun BookCard(
                     .width(96.dp)
                     .height(38.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SurfaceSoft)
+                    .background(FillSoft)
                     .clickable { onOpenWeb() },
                 contentAlignment = Alignment.Center
             ) { Text("网页", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink) }

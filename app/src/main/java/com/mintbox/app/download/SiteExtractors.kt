@@ -428,7 +428,7 @@ object SiteExtractors {
                 val im = arr.optJSONObject(i) ?: continue
                 val u = im.optString("urlDefault").ifBlank { im.optString("url") }
                 if (u.isBlank()) continue
-                images.add(ImageItem(cleanMediaUrl(u), cleanMediaUrl(u), im.optInt("width"), im.optInt("height")))
+                images.add(ImageItem(cleanMediaUrl(u), im.optInt("width"), im.optInt("height")))
             }
         }
         val cover = images.firstOrNull()?.url

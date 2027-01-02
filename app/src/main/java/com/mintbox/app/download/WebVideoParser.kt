@@ -2,8 +2,6 @@ package com.mintbox.app.download
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import java.net.URLEncoder
-import java.util.concurrent.TimeUnit
 
 /**
  * 国内外主流视频平台的联网解析入口：短链展开、会话 Cookie、接口请求、HLS 清晰度展开。

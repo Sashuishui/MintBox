@@ -60,9 +60,48 @@ object Repo {
                 put("init_balance", initBalance)
                 put("note", note)
             }
-            if (id == 0L) wdb().insert("account", null, v)
-            else wdb().update("account", v, "id=?", arrayOf(id.toString()))
+            if (id == 0L) {
+                v.put("sort", nextSort("account", null))
+                wdb().insert("account", null, v)
+            } else {
+                wdb().update("account", v, "id=?", arrayOf(id.toString()))
+            }
         }
+
+    /** 下一个排序值：新增项排到同类末尾 */
+    private fun nextSort(table: String, kind: String?): Long {
+        val sql = if (kind == null) "SELECT IFNULL(MAX(sort),0)+1 FROM $table"
+        else "SELECT IFNULL(MAX(sort),0)+1 FROM $table WHERE kind=?"
+        return if (kind == null) {
+            rdb().rawQuery(sql, null).use { c -> if (c.moveToFirst()) c.getLong(0) else 1L }
+        } else {
+            rdb().rawQuery(sql, arrayOf(kind)).use { c -> if (c.moveToFirst()) c.getLong(0) else 1L }
+        }
+    }
+
+    /** 按给定顺序重排账户（只改 sort，账目不动） */
+    suspend fun reorderAccounts(ids: List<Long>) = withContext(Dispatchers.IO) {
+        val db = wdb()
+        db.beginTransaction()
+        try {
+            ids.forEachIndexed { i, id -> db.execSQL("UPDATE account SET sort=? WHERE id=?", arrayOf<Any>(i, id)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** 按给定顺序重排分类（只改 sort，账目不动） */
+    suspend fun reorderCategories(ids: List<Long>) = withContext(Dispatchers.IO) {
+        val db = wdb()
+        db.beginTransaction()
+        try {
+            ids.forEachIndexed { i, id -> db.execSQL("UPDATE category SET sort=? WHERE id=?", arrayOf<Any>(i, id)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     /** 有流水的账户归档，没有流水直接删 */
     suspend fun removeAccount(id: Long): Boolean = withContext(Dispatchers.IO) {
@@ -158,7 +197,7 @@ object Repo {
         categoryId = c.ol("category_id"),
         note = c.getString(c.getColumnIndexOrThrow("note")),
         categoryName = c.s("cname"),
-        categoryEmoji = c.s("cemoji"),
+        categoryIcon = c.s("cemoji"),
         accountName = c.s("aname"),
         toAccountName = c.s("bname")
     )
@@ -235,7 +274,7 @@ object Repo {
         val e = Dates.monthEnd(key)
         val out = mutableListOf<CatSum>()
         rdb().rawQuery(
-            "SELECT IFNULL(c.name,'未分类') n, IFNULL(c.emoji,'⋯') em, SUM(t.amount) amt " +
+            "SELECT IFNULL(c.name,'未分类') n, IFNULL(c.emoji,'other') em, SUM(t.amount) amt " +
                 "FROM txn t LEFT JOIN category c ON c.id=t.category_id " +
                 "WHERE t.kind=? AND t.date>=? AND t.date<? GROUP BY t.category_id ORDER BY amt DESC",
             arrayOf(kind, s.toString(), e.toString())
@@ -307,7 +346,7 @@ object Repo {
     }
 
     /** 新增或修改分类；返回 null 表示成功，否则是错误文案 */
-    suspend fun saveCategory(id: Long, name: String, kind: String, emoji: String): String? =
+    suspend fun saveCategory(id: Long, name: String, kind: String, icon: String): String? =
         withContext(Dispatchers.IO) {
             val n = name.trim()
             if (n.isEmpty()) return@withContext "名字不能为空"
@@ -320,14 +359,10 @@ object Repo {
             val v = ContentValues().apply {
                 put("name", n)
                 put("kind", kind)
-                put("emoji", emoji.ifEmpty { BillParser.guessEmoji(n, kind) })
+                put("emoji", icon.ifEmpty { BillParser.guessIcon(n, kind) })
             }
             if (id == 0L) {
-                val sort = rdb().rawQuery(
-                    "SELECT IFNULL(MAX(sort),0)+1 FROM category WHERE kind=?",
-                    arrayOf(kind)
-                ).use { c -> if (c.moveToFirst()) c.getLong(0) else 1L }
-                v.put("sort", sort)
+                v.put("sort", nextSort("category", kind))
                 wdb().insert("category", null, v)
             } else {
                 wdb().update("category", v, "id=?", arrayOf(id.toString()))
@@ -441,7 +476,7 @@ object Repo {
                 val v = ContentValues().apply {
                     put("name", name)
                     put("kind", kind)
-                    put("emoji", BillParser.guessEmoji(name, kind))
+                    put("emoji", BillParser.guessIcon(name, kind))
                     put("sort", 500)
                 }
                 catId[kind + "|" + name] = db.insert("category", null, v)

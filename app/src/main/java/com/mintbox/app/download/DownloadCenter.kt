@@ -1,10 +1,10 @@
 package com.mintbox.app.download
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.mintbox.app.App
 import com.mintbox.app.core.Dates
 import com.mintbox.app.core.safeName
@@ -169,13 +169,13 @@ object DownloadCenter {
         try {
             task.state = TaskState.RUNNING
             task.detail = "视频轨连接中…"
-            Net.downloadToFile(v.url, headers, vTmp) { p, msg ->
+            Net.downloadToFile(v.url, v.headers.ifEmpty { headers }, vTmp) { p, msg ->
                 checkpoint(task)
                 task.progress = p * 0.45f
                 task.detail = "视频轨 ${(p * 100).toInt()}%  $msg"
             }
             task.detail = "音频轨连接中…"
-            Net.downloadToFile(a.url, headers, aTmp) { p, msg ->
+            Net.downloadToFile(a.url, a.headers.ifEmpty { headers }, aTmp) { p, msg ->
                 checkpoint(task)
                 task.progress = 0.45f + p * 0.45f
                 task.detail = "音频轨 ${(p * 100).toInt()}%  $msg"
@@ -213,7 +213,7 @@ object DownloadCenter {
 
     /**
      * 文档类任务（PDF / EPUB 等电子书）：先执行下载与内容校验得到临时文件，
-     * 再写入系统 Download/盒记 目录，全程 MediaStore 无需存储权限。
+     * 再写入系统 Download/万象盒 目录，全程 MediaStore 无需存储权限。
      */
     fun submitDoc(
         title: String,
@@ -247,7 +247,7 @@ object DownloadCenter {
             }
             produced = file
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
-            task.detail = "写入 Download/盒记…"
+            task.detail = "写入 Download/万象盒…"
             val mime = when (ext.lowercase()) {
                 "pdf" -> "application/pdf"
                 "epub" -> "application/epub+zip"

@@ -2,11 +2,12 @@ package com.mintbox.app
 
 import android.app.Application
 import android.content.Context
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import com.mintbox.app.data.BookDb
 import com.mintbox.app.download.Pref
+import com.mintbox.app.download.video.HeadlessWebView
 
 class App : Application() {
 
@@ -14,6 +15,7 @@ class App : Application() {
         super.onCreate()
         inst = this
         Pref.init(this)
+        HeadlessWebView.install(this)
         Store.db = BookDb(this)
     }
 

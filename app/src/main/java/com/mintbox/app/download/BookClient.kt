@@ -139,7 +139,7 @@ object BookClient {
             }
         }
         throw ParseError(
-            "Z-Library 搜索未能连通（大陆直连需科学上网/代理；若已开启代理请在「网络设置」中配置地址）。\n" +
+            "Z-Library 搜索未能连通（大陆直连需科学上网/代理；若已开启代理请在「我的 → 配置」中确认代理地址）。\n" +
                 (failures.take(2).joinToString("\n").take(140))
         )
     }
@@ -268,7 +268,7 @@ object BookClient {
         onProgress: (Float, String) -> Unit
     ): File = withContext(Dispatchers.IO) {
         if (Pref.zlibUid.isBlank() || Pref.zlibUkey.isBlank()) {
-            throw ParseError("下载需先登录 Z-Library 账号（在「书源列表 → 修改」中登录，或点「网页」用浏览器下载）")
+            throw ParseError("下载需先登录 Z-Library 账号（在「我的 → 配置」中登录，或点「网页」用浏览器下载）")
         }
         val ext = book.ext.lowercase().ifBlank { "epub" }
         val tmp = freshBookTmp(context, "zlib_${book.id}", ext)
@@ -301,7 +301,7 @@ object BookClient {
                     val (link, err) = BookParsers.parseZlibFileJson(text)
                     if (link == null) {
                         val friendly = when {
-                            err?.contains("login", true) == true -> "登录已失效，请在「书源列表 → 修改」重新登录（或点「网页」浏览器下载）"
+                            err?.contains("login", true) == true -> "登录已失效，请在「我的 → 配置」重新登录（或点「网页」浏览器下载）"
                             else -> "获取下载链接失败：$err"
                         }
                         throw ParseError(friendly)
@@ -361,7 +361,7 @@ object BookClient {
         } catch (e: ParseError) {
             throw e
         } catch (e: Exception) {
-            throw ParseError("无法连接镜像（$mirror）：${e.javaClass.simpleName}。海外站点通常需代理/VPN，可在「网络设置」配置代理或填写其他存活镜像。")
+            throw ParseError("无法连接镜像（$mirror）：${e.javaClass.simpleName}。海外站点通常需代理/VPN，可在「我的 → 配置」配置代理或填写其他存活镜像。")
         }
         Pair(BookParsers.parseAnnasSearchHtml(html, mirror), mirror)
     }

@@ -15,7 +15,7 @@ data class Category(
     val id: Long,
     val name: String,
     val kind: String,
-    val emoji: String
+    val icon: String
 )
 
 data class TxnRow(
@@ -28,12 +28,12 @@ data class TxnRow(
     val categoryId: Long?,
     val note: String?,
     val categoryName: String,
-    val categoryEmoji: String,
+    val categoryIcon: String,
     val accountName: String,
     val toAccountName: String
 )
 
-data class CatSum(val name: String, val emoji: String, val amount: Long)
+data class CatSum(val name: String, val icon: String, val amount: Long)
 
 data class MonthStat(val expense: Long, val income: Long)
 
@@ -45,15 +45,6 @@ fun kindLabel(kind: String): String = when (kind) {
     KIND_EXPENSE -> "支出"
     KIND_INCOME -> "收入"
     else -> "转账"
-}
-
-fun accountEmoji(type: String): String = when (type) {
-    "cash" -> "💵"
-    "wechat" -> "💬"
-    "alipay" -> "🔷"
-    "bank" -> "💳"
-    "credit" -> "🏦"
-    else -> "🪙"
 }
 
 fun accountTypeLabel(type: String): String = when (type) {

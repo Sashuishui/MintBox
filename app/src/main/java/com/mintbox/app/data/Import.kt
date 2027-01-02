@@ -299,27 +299,29 @@ object BillParser {
         return sb.toString()
     }
 
-    /** 按分类名猜一个图标，认不出就给个通用图标 */
-    fun guessEmoji(name: String, kind: String): String {
-        val n = name
+    /** 按分类名猜一个图标 key（对应 ui.kit 的 categoryIcon），认不出就给个通用图标 */
+    fun guessIcon(name: String, kind: String): String {
         val table = listOf(
-            "餐饮" to "🍜", "吃饭" to "🍚", "外卖" to "🥡", "早餐" to "🥟", "午" to "🍱", "晚" to "🍲",
-            "零食" to "🍪", "水果" to "🍎", "买菜" to "🥬", "菜" to "🥬", "饮料" to "🥤", "咖啡" to "☕",
-            "交通" to "🚌", "打车" to "🚕", "地铁" to "🚇", "公交" to "🚌", "加油" to "⛽", "停车" to "🅿️",
-            "日用" to "🧴", "购物" to "🛍️", "服饰" to "👕", "衣" to "👕", "鞋" to "👟", "化妆" to "💄", "美容" to "💄",
-            "宠物" to "🐾", "猫" to "🐱", "狗" to "🐶",
-            "娱乐" to "🎮", "游戏" to "🎮", "电影" to "🎬", "旅游" to "✈️", "旅行" to "✈️",
-            "医疗" to "💊", "药" to "💊", "健康" to "🏥", "体检" to "🏥",
-            "学习" to "📚", "书" to "📚", "教育" to "🎓", "培训" to "🎓",
-            "社交" to "🤝", "人情" to "🎁", "礼" to "🎁", "红包" to "🧧",
-            "居住" to "🏠", "房租" to "🏠", "房" to "🏠", "物业" to "🏢", "水电" to "💡", "燃气" to "🔥", "暖气" to "🔥",
-            "通讯" to "📱", "话费" to "📱", "流量" to "📶", "宽带" to "🌐",
-            "办公" to "🗂", "数码" to "💻", "电子" to "💻",
-            "工资" to "💰", "薪" to "💰", "奖金" to "🎉", "兼职" to "🧾", "利息" to "📈", "理财" to "📈",
-            "投资" to "📈", "报销" to "🧾", "退款" to "↩️", "转账" to "🔁", "互转" to "🔁"
+            "餐饮" to "food", "吃饭" to "food", "外卖" to "food", "早餐" to "food", "午" to "food", "晚" to "food",
+            "零食" to "dessert", "水果" to "veg", "买菜" to "grocery", "菜" to "veg", "饮料" to "drink", "咖啡" to "coffee",
+            "交通" to "bus", "打车" to "taxi", "地铁" to "subway", "公交" to "bus", "加油" to "fuel", "停车" to "parking",
+            "日用" to "daily", "购物" to "shopping", "服饰" to "clothes", "衣" to "clothes", "鞋" to "clothes",
+            "化妆" to "beauty", "美容" to "beauty",
+            "宠物" to "pet", "猫" to "pet", "狗" to "pet",
+            "娱乐" to "game", "游戏" to "game", "电影" to "movie", "旅游" to "flight", "旅行" to "flight",
+            "医疗" to "pill", "药" to "pill", "健康" to "hospital", "体检" to "hospital",
+            "学习" to "book", "书" to "book", "教育" to "school", "培训" to "school",
+            "社交" to "social", "人情" to "gift", "礼" to "gift", "红包" to "redpacket",
+            "居住" to "home", "房租" to "home", "房" to "home", "物业" to "building", "水电" to "power",
+            "燃气" to "gas", "暖气" to "gas",
+            "通讯" to "phone", "话费" to "phone", "流量" to "internet", "宽带" to "internet",
+            "办公" to "office", "数码" to "computer", "电子" to "computer",
+            "工资" to "salary", "薪" to "salary", "奖金" to "bonus", "兼职" to "parttime", "利息" to "invest",
+            "理财" to "invest", "投资" to "invest", "报销" to "receipt", "退款" to "refund",
+            "转账" to "transfer", "互转" to "transfer"
         )
-        for ((k, v) in table) if (n.contains(k)) return v
-        return if (kind == KIND_INCOME) "💰" else "🧾"
+        for ((k, v) in table) if (name.contains(k)) return v
+        return if (kind == KIND_INCOME) "salary" else "receipt"
     }
 
     /** 按账户名猜账户类型 */

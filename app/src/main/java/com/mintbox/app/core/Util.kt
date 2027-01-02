@@ -65,6 +65,11 @@ object Money {
     /** 分 -> "1,234.56" */
     fun group(cents: Long): String = String.format(Locale.CHINA, "%,.2f", cents / 100.0)
 
+    /** 分 -> "1,234" 或 "1,234.5"：整数不带小数，用于日历格子等窄空间 */
+    fun short(cents: Long): String =
+        if (cents % 100L == 0L) String.format(Locale.CHINA, "%,d", cents / 100)
+        else String.format(Locale.CHINA, "%,.1f", cents / 100.0)
+
     /** "12.3" -> 1230；非法输入返回 null */
     fun parse(text: String): Long? {
         val t = text.trim().replace(",", "")
@@ -91,4 +96,22 @@ fun safeName(raw: String, max: Int = 60): String {
     val cleaned = raw.replace(Regex("[\\\\/:*?\"<>|\\r\\n\\t]"), "_").trim().trim('.').trim()
     val base = if (cleaned.isEmpty()) "mintbox" else cleaned
     return if (base.length > max) base.substring(0, max) else base
+}
+
+/**
+ * 清洗文件名里的非法字符（保留扩展名，超长时截断主干）。
+ *
+ * 与 [safeName] 的区别：这里不动前导/尾随点号、不加兜底名，解析器拿它拼「标题 + 扩展名」，
+ * 兜底由调用方决定。移植自 YunX（云析，AGPL-3.0）的 `DownloadPathPolicy.sanitizeName`。
+ */
+fun sanitizeFileName(name: String): String {
+    var cleaned = name
+        .replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1f]"), "_")
+        .trim()
+    if (cleaned.length > 120) {
+        val ext = cleaned.substringAfterLast('.', "").take(10)
+        val base = cleaned.substringBeforeLast('.').take(100)
+        cleaned = if (ext.isNotBlank() && ext != cleaned) "$base.$ext" else cleaned.take(120)
+    }
+    return cleaned
 }

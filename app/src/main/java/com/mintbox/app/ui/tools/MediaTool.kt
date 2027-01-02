@@ -8,19 +8,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,14 +34,14 @@ import com.mintbox.app.media.PdfKit
 import com.mintbox.app.media.Probe
 import com.mintbox.app.media.Remux
 import com.mintbox.app.media.codecName
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PillRow
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.MintDeep
+import com.mintbox.app.ui.theme.Accent
 import com.mintbox.app.ui.theme.Sub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -157,7 +155,7 @@ private fun SplitPanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("选一个视频，拆成「只有画面」和「只有声音」两个文件", fontSize = 11.sp, color = Sub)
         SmallAction("选择视频文件") { picker.launch(arrayOf("video/*")) }
         val f = file
@@ -180,7 +178,7 @@ private fun SplitPanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -252,7 +250,7 @@ private fun VideoPanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("无损换容器：只重新打包，不重新编码，画质音质完全不变，几秒完成", fontSize = 11.sp, color = Sub)
         SmallAction("选择视频文件") { picker.launch(arrayOf("video/*")) }
         val f = file
@@ -294,7 +292,7 @@ private fun VideoPanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -330,7 +328,7 @@ private fun AudioPanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("任何音频（含 MP3 / FLAC / M4A / OGG / WAV）都能转；MP3 只能作为输入——安卓系统没有 MP3 编码器", fontSize = 11.sp, color = Sub)
         SmallAction("选择音频文件") { picker.launch(arrayOf("audio/*")) }
         val f = file
@@ -361,7 +359,7 @@ private fun AudioPanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -397,7 +395,7 @@ private fun ImagePanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("JPG / PNG / WEBP 互转，超过 4096 像素会自动按比例缩小，避免内存溢出", fontSize = 11.sp, color = Sub)
         SmallAction("选择图片") { picker.launch(arrayOf("image/*")) }
         val f = file
@@ -428,7 +426,7 @@ private fun ImagePanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -473,7 +471,7 @@ private fun ImagesToPdfPanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("按选择顺序插入，每张图一页，自动判断横竖版", fontSize = 11.sp, color = Sub)
         SmallAction("选择一张或多张图片") {
             picker.launch(arrayOf("image/*"))
@@ -502,7 +500,7 @@ private fun ImagesToPdfPanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -534,9 +532,9 @@ private fun TextToPdfPanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("可以直接粘贴文字，也可以选一个 txt / md 文本文件", fontSize = 11.sp, color = Sub)
-        MintField(text, { text = it }, "在这里粘贴要转成 PDF 的文字", singleLine = false)
+        Field(text, { text = it }, "在这里粘贴要转成 PDF 的文字", singleLine = false)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallAction("选择文本文件") { picker.launch(arrayOf("text/*")) }
             SmallAction("清空") { text = "" }
@@ -564,7 +562,7 @@ private fun TextToPdfPanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }
 
@@ -605,7 +603,7 @@ private fun PdfToImagePanel() {
         }
     }
 
-    CardBox {
+    Group {
         Text("把 PDF 每一页渲染成图片，可指定页码范围和清晰度", fontSize = 11.sp, color = Sub)
         SmallAction("选择 PDF 文件") { picker.launch(arrayOf("application/pdf")) }
         val f = file
@@ -614,11 +612,11 @@ private fun PdfToImagePanel() {
             Hint("共 $pages 页")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MintField(
+            Field(
                 from, { from = it }, "起始页",
                 modifier = Modifier.weight(1f), keyboard = KeyboardType.Number
             )
-            MintField(
+            Field(
                 to, { to = it }, "结束页",
                 modifier = Modifier.weight(1f), keyboard = KeyboardType.Number
             )
@@ -657,6 +655,6 @@ private fun PdfToImagePanel() {
                 }
             }
         }
-        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = MintDeep)
+        if (result.isNotBlank()) Text(result, fontSize = 11.sp, color = Accent)
     }
 }

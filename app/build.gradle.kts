@@ -23,8 +23,8 @@ android {
         applicationId = "com.mintbox.app"
         minSdk = 33
         targetSdk = 36
-        versionCode = 8
-        versionName = "2.1.0"
+        versionCode = 9
+        versionName = "2.2.0"
     }
 
     signingConfigs {
@@ -82,6 +82,10 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+    // 开源图标库（Apache-2.0）：分类、账户、导航与功能图标统一取自这里，不再用 emoji
+    implementation("androidx.compose.material:material-icons-extended")
+    // 抖音解析用的隐藏 WebView：需要 DOCUMENT_START_SCRIPT 与 client hints 对齐
+    implementation("androidx.webkit:webkit:1.17.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jsoup:jsoup:1.18.3")

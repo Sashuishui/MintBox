@@ -1,8 +1,8 @@
 package com.mintbox.app.download
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import org.json.JSONArray
 import org.json.JSONObject
 

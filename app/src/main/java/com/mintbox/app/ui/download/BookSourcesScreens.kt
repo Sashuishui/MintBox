@@ -1,6 +1,8 @@
 package com.mintbox.app.ui.download
 
 import androidx.activity.compose.BackHandler
+import com.mintbox.app.ui.kit.AppDialog
+import com.mintbox.app.ui.kit.SwitchRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,21 +11,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,8 +28,6 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,20 +37,21 @@ import com.mintbox.app.download.LegadoSource
 import com.mintbox.app.download.NovelClient
 import com.mintbox.app.download.Pref
 import com.mintbox.app.download.SourceEntry
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.GhostButton
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.SecondaryButton
 import com.mintbox.app.ui.kit.HairLine
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.AccentSoft
 import com.mintbox.app.ui.theme.Sub
-import com.mintbox.app.ui.theme.SurfaceSoft
+import com.mintbox.app.ui.theme.FillSoft
+import com.mintbox.app.ui.theme.WarnC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,50 +78,41 @@ fun BookSourceListScreen(
     var tip by remember { mutableStateOf("") }
 
     pendingDelete?.let { target ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            containerColor = androidx.compose.ui.graphics.Color.White,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("删除书源", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
-            text = {
-                Text(
-                    "确定删除书源「${target.name}」吗？" +
-                        if (target.builtin) "\n内置书源删除后，可通过列表底部「恢复默认书源」找回。" else "",
-                    fontSize = 14.sp,
-                    color = Sub
-                )
+        AppDialog(
+            title = "删除书源",
+            onDismiss = { pendingDelete = null },
+            confirmText = "删除",
+            confirmColor = ExpenseC,
+            onConfirm = {
+                BookSourceStore.delete(target.key)
+                tip = "已删除书源「${target.name}」"
+                pendingDelete = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    BookSourceStore.delete(target.key)
-                    tip = "已删除书源「${target.name}」"
-                    pendingDelete = null
-                }) { Text("删除", color = ExpenseC) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("取消", color = Sub) }
-            }
-        )
+            dismissText = "取消"
+        ) {
+            Text(
+                "确定删除书源「${target.name}」吗？" +
+                    if (target.builtin) "\n内置书源删除后，可通过列表底部「恢复默认书源」找回。" else "",
+                fontSize = 14.sp,
+                color = Sub
+            )
+        }
     }
 
     if (showResetConfirm) {
-        AlertDialog(
-            onDismissRequest = { showResetConfirm = false },
-            containerColor = androidx.compose.ui.graphics.Color.White,
-            shape = RoundedCornerShape(20.dp),
-            title = { Text("恢复默认书源", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
-            text = { Text("将恢复内置的 5 个书源（Z-Library、安娜的档案、笔趣阁小说、全本小说网、玄幻阁），你自己添加的书源会被移除（Z-Library 账号和已设镜像保留）。是否继续？", fontSize = 14.sp, color = Sub) },
-            confirmButton = {
-                TextButton(onClick = {
-                    BookSourceStore.resetDefaults()
-                    tip = "已恢复默认 5 个书源"
-                    showResetConfirm = false
-                }) { Text("恢复", color = MintDeep) }
+        AppDialog(
+            title = "恢复默认书源",
+            onDismiss = { showResetConfirm = false },
+            confirmText = "恢复",
+            onConfirm = {
+                BookSourceStore.resetDefaults()
+                tip = "已恢复默认 5 个书源"
+                showResetConfirm = false
             },
-            dismissButton = {
-                TextButton(onClick = { showResetConfirm = false }) { Text("取消", color = Sub) }
-            }
-        )
+            dismissText = "取消"
+        ) {
+            Text("将恢复内置的 5 个书源（Z-Library、安娜的档案、笔趣阁小说、全本小说网、玄幻阁），你自己添加的书源会被移除（Z-Library 账号和已设镜像保留）。是否继续？", fontSize = 14.sp, color = Sub)
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -136,12 +123,12 @@ fun BookSourceListScreen(
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(9.dp))
-                        .background(MintSoft)
+                        .background(AccentSoft)
                         .clickable { onAdd() }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("添加", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MintDeep)
+                    Text("添加", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent)
                 }
             }
         )
@@ -152,7 +139,7 @@ fun BookSourceListScreen(
             lineHeight = 16.sp
         )
 
-        CardBox(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Group(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             sources.forEachIndexed { index, e ->
                 Row(
                     Modifier
@@ -166,7 +153,7 @@ fun BookSourceListScreen(
                             (if (e.enabled) "" else "已停用 · ") + e.kindLabel + " · " +
                                 e.url.removePrefix("https://").removePrefix("http://").take(24),
                             fontSize = 11.sp,
-                            color = if (e.enabled) Sub else androidx.compose.ui.graphics.Color(0xFFE69A3A),
+                            color = if (e.enabled) Sub else WarnC,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -175,7 +162,7 @@ fun BookSourceListScreen(
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(androidx.compose.ui.graphics.Color(0xFFFFF0F0))
+                            .background(ExpenseC.copy(alpha = 0.08f))
                             .clickable { pendingDelete = e }
                             .padding(horizontal = 9.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
@@ -184,11 +171,11 @@ fun BookSourceListScreen(
                     Box(
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(MintSoft)
+                            .background(AccentSoft)
                             .clickable { onEdit(e) }
                             .padding(horizontal = 9.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text("修改", fontSize = 12.sp, color = MintDeep, fontWeight = FontWeight.Medium) }
+                    ) { Text("修改", fontSize = 12.sp, color = Accent, fontWeight = FontWeight.Medium) }
                 }
                 if (index < sources.lastIndex) HairLine()
             }
@@ -198,15 +185,15 @@ fun BookSourceListScreen(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton("复制书源 JSON", modifier = Modifier.weight(1f)) {
+            SecondaryButton("复制书源 JSON", modifier = Modifier.weight(1f)) {
                 val js = BookSourceStore.exportLegadoJson()
                 clipboard.setText(AnnotatedString(js))
                 tip = "已复制 ${BookSourceStore.all().count { it.legado != null }} 个小说书源的 Legado JSON 到剪贴板"
             }
-            GhostButton("恢复默认书源", modifier = Modifier.weight(1f)) { showResetConfirm = true }
+            SecondaryButton("恢复默认书源", modifier = Modifier.weight(1f)) { showResetConfirm = true }
         }
         if (tip.isNotBlank()) {
-            Text(tip, fontSize = 12.sp, color = MintDeep, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(tip, fontSize = 12.sp, color = Accent, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
@@ -215,18 +202,6 @@ fun BookSourceListScreen(
 @Composable
 private fun FieldLabel(text: String) {
     Text(text, fontSize = 12.sp, color = Sub, fontWeight = FontWeight.Medium)
-}
-
-@Composable
-private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 14.sp, color = Ink, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = Mint)
-        )
-    }
 }
 
 /**
@@ -249,9 +224,9 @@ fun BookSourceAddScreen(onBack: () -> Unit) {
         SegTabs(listOf("手动填写", "JSON 导入", "URL 导入"), selected = tab) { tab = it }
 
         if (tab == 2) {
-            CardBox {
+            Group {
                 FieldLabel("书源 JSON 文件地址（支持单个对象或数组）")
-                MintField(urlInput, { urlInput = it }, "https://example.com/bookSources.json")
+                Field(urlInput, { urlInput = it }, "https://example.com/bookSources.json")
                 PrimaryButton(if (busy) "正在获取并导入…" else "获取并导入") {
                     val u = urlInput.trim()
                     if (!u.startsWith("http")) {
@@ -286,7 +261,7 @@ fun BookSourceAddScreen(onBack: () -> Unit) {
                                 }
                             },
                             onFailure = {
-                                msg = "获取失败：${it.message?.take(80) ?: "网络错误"}（境外链接可能需先在「我的 → 网络代理」开启代理）"
+                                msg = "获取失败：${it.message?.take(80) ?: "网络错误"}（境外链接可能需先在「我的 → 配置」开启网络代理）"
                                 okMsg = false
                             }
                         )
@@ -296,9 +271,9 @@ fun BookSourceAddScreen(onBack: () -> Unit) {
         }
 
         if (tab == 1) {
-            CardBox {
+            Group {
                 FieldLabel("粘贴「阅读」（Legado）导出的书源 JSON")
-                MintField(
+                Field(
                     jsonInput,
                     { jsonInput = it },
                     "[{\"bookSourceName\":\"书源名\",\"bookSourceUrl\":\"https://…\", …}]",
@@ -333,10 +308,10 @@ fun BookSourceAddScreen(onBack: () -> Unit) {
         }
 
         if (msg.isNotBlank()) {
-            Text(msg, fontSize = 12.sp, color = if (okMsg) MintDeep else ExpenseC, modifier = Modifier.fillMaxWidth())
+            Text(msg, fontSize = 12.sp, color = if (okMsg) Accent else ExpenseC, modifier = Modifier.fillMaxWidth())
         }
         if (okMsg) {
-            GhostButton("返回书源列表") { onBack() }
+            SecondaryButton("返回书源列表") { onBack() }
         }
     }
 }
@@ -354,7 +329,7 @@ fun BookSourceEditScreen(entryKey: String, onBack: () -> Unit) {
         TopBar(title = entry?.let { "修改 · ${it.name}" } ?: "修改书源", onBack = onBack)
         when {
             entry == null -> {
-                CardBox {
+                Group {
                     Text("该书源已被删除。", fontSize = 13.sp, color = Sub)
                     PrimaryButton("返回书源列表") { onBack() }
                 }
@@ -376,7 +351,7 @@ fun BookSourceEditScreen(entryKey: String, onBack: () -> Unit) {
                     onFinish = onBack
                 )
                 if (msg.isNotBlank()) {
-                    Text(msg, fontSize = 12.sp, color = if (okMsg) MintDeep else ExpenseC, modifier = Modifier.fillMaxWidth())
+                    Text(msg, fontSize = 12.sp, color = if (okMsg) Accent else ExpenseC, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -388,11 +363,11 @@ private fun AnnaSourceEdit(entry: SourceEntry, onSaved: () -> Unit) {
     var enabled by remember { mutableStateOf(entry.enabled) }
     var mirror by remember { mutableStateOf(Pref.annasMirror) }
     var msg by remember { mutableStateOf("") }
-    CardBox {
-        ToggleRow("启用此书源", enabled) { enabled = it }
+    Group {
+        SwitchRow("启用此书源", checked = enabled) { enabled = it }
         HairLine()
         FieldLabel("安娜的档案镜像地址")
-        MintField(mirror, { mirror = it }, "https://annas-archive.gd")
+        Field(mirror, { mirror = it }, "https://annas-archive.gd")
         PrimaryButton("保存修改") {
             BookSourceStore.saveAnna(enabled, mirror)
             onSaved()
@@ -405,29 +380,25 @@ private fun ZlibSourceEdit(entry: SourceEntry, onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(entry.enabled) }
     var zlibDomain by remember { mutableStateOf(Pref.zlibDomain) }
-    var email by remember { mutableStateOf(Pref.zlibEmail) }
-    var pass by remember { mutableStateOf(Pref.zlibPassword) }
-    var loggedIn by remember { mutableStateOf(Pref.zlibUkey.isNotBlank()) }
     var loginMsg by remember { mutableStateOf("") }
     var loginOk by remember { mutableStateOf(false) }
-    var loggingIn by remember { mutableStateOf(false) }
     var probingMirrors by remember { mutableStateOf(false) }
     var mirrors by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    CardBox {
-        ToggleRow("启用此书源", enabled) { enabled = it }
+    Group {
+        SwitchRow("启用此书源", checked = enabled) { enabled = it }
         HairLine()
         FieldLabel("Z-Library 镜像地址")
-        MintField(zlibDomain, { zlibDomain = it }, "https://z-lib.gd")
+        Field(zlibDomain, { zlibDomain = it }, "https://z-lib.gd")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (probingMirrors) "正在检测镜像…" else "自动检测可用镜像",
                 fontSize = 12.sp,
-                color = MintDeep,
+                color = Accent,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MintSoft)
+                    .background(AccentSoft)
                     .clickable(enabled = !probingMirrors) {
                         probingMirrors = true
                         scope.launch {
@@ -459,7 +430,7 @@ private fun ZlibSourceEdit(entry: SourceEntry, onSaved: () -> Unit) {
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (zlibDomain == m) Mint else SurfaceSoft)
+                                .background(if (zlibDomain == m) Accent else FillSoft)
                                 .clickable { zlibDomain = m }
                                 .padding(horizontal = 6.dp, vertical = 7.dp)
                         )
@@ -468,46 +439,6 @@ private fun ZlibSourceEdit(entry: SourceEntry, onSaved: () -> Unit) {
                 }
             }
         }
-
-        HairLine()
-        Text(if (loggedIn) "账号状态：已登录" else "账号状态：未登录", fontSize = 12.sp, color = if (loggedIn) MintDeep else Sub)
-        MintField(email, { email = it }, "Z-Library 账号邮箱")
-        MintField(
-            pass,
-            { pass = it },
-            "登录密码（仅保存在本机）",
-            keyboard = KeyboardType.Password,
-            visualTransformation = PasswordVisualTransformation()
-        )
-        PrimaryButton(if (loggingIn) "登录中…" else "登录 Z-Library", enabled = !loggingIn) {
-            loggingIn = true
-            scope.launch {
-                val r = BookClient.zlibLogin(email, pass, zlibDomain)
-                loggingIn = false
-                loginMsg = r.message
-                loginOk = r.ok
-                if (r.ok) {
-                    loggedIn = true
-                    zlibDomain = r.domain
-                }
-            }
-        }
-        if (loggedIn) {
-            Text(
-                "退出登录（清除本机保存的登录凭证）",
-                fontSize = 12.sp,
-                color = ExpenseC,
-                modifier = Modifier.clickable {
-                    Pref.zlibUid = ""
-                    Pref.zlibUkey = ""
-                    Pref.zlibPassword = ""
-                    loggedIn = false
-                    loginMsg = "已退出本机 Z-Library 登录"
-                    loginOk = false
-                }.padding(vertical = 4.dp)
-            )
-        }
-        if (loginMsg.isNotBlank()) Text(loginMsg, fontSize = 12.sp, color = if (loginOk) MintDeep else ExpenseC)
 
         PrimaryButton("保存书源设置") {
             BookSourceStore.saveZlib(enabled, zlibDomain)
@@ -585,38 +516,38 @@ private fun LegadoRuleEditor(
         )
     }
 
-    CardBox {
+    Group {
         FieldLabel("书源名称")
-        MintField(name, { name = it }, "例如：笔趣阁小说")
-        ToggleRow("启用此书源", enabled) { enabled = it }
+        Field(name, { name = it }, "例如：笔趣阁小说")
+        SwitchRow("启用此书源", checked = enabled) { enabled = it }
         FieldLabel("书源网址 bookSourceUrl")
-        MintField(srcUrl, { srcUrl = it }, "https://…")
+        Field(srcUrl, { srcUrl = it }, "https://…")
         FieldLabel("搜索地址 searchUrl（支持 {{key}} 占位）")
-        MintField(searchUrl, { searchUrl = it }, "https://example.com/search?q={{key}}")
+        Field(searchUrl, { searchUrl = it }, "https://example.com/search?q={{key}}")
 
         HairLine()
         FieldLabel("搜索规则（ruleSearch）")
-        MintField(bookList, { bookList = it }, "搜索结果列表 bookList，如 div.result-item")
-        MintField(bName, { bName = it }, "书名规则 name，如 tag.h3@tag.a@text")
-        MintField(bAuthor, { bAuthor = it }, "作者规则 author（可空）")
-        MintField(bBookUrl, { bBookUrl = it }, "详情链接规则 bookUrl，如 tag.h3@tag.a@href")
-        MintField(bCover, { bCover = it }, "封面规则 coverUrl（可空）")
+        Field(bookList, { bookList = it }, "搜索结果列表 bookList，如 div.result-item")
+        Field(bName, { bName = it }, "书名规则 name，如 tag.h3@tag.a@text")
+        Field(bAuthor, { bAuthor = it }, "作者规则 author（可空）")
+        Field(bBookUrl, { bBookUrl = it }, "详情链接规则 bookUrl，如 tag.h3@tag.a@href")
+        Field(bCover, { bCover = it }, "封面规则 coverUrl（可空）")
 
         HairLine()
         FieldLabel("目录规则（ruleBookInfo / ruleToc）")
-        MintField(tocUrl, { tocUrl = it }, "独立目录页地址规则 tocUrl（可空）")
-        MintField(chapterList, { chapterList = it }, "目录列表 chapterList，如 #chapterlist li")
-        MintField(chapterName, { chapterName = it }, "章节名 chapterName，如 tag.a@text 或 text")
-        MintField(chapterUrl, { chapterUrl = it }, "章节链接 chapterUrl，如 tag.a@href 或 href")
+        Field(tocUrl, { tocUrl = it }, "独立目录页地址规则 tocUrl（可空）")
+        Field(chapterList, { chapterList = it }, "目录列表 chapterList，如 #chapterlist li")
+        Field(chapterName, { chapterName = it }, "章节名 chapterName，如 tag.a@text 或 text")
+        Field(chapterUrl, { chapterUrl = it }, "章节链接 chapterUrl，如 tag.a@href 或 href")
 
         HairLine()
         FieldLabel("正文规则（ruleContent）")
-        MintField(content, { content = it }, "正文容器 content，如 id.content")
-        MintField(nextContent, { nextContent = it }, "本章下一子页 nextContentUrl，如 text.下一页@href（可空）")
-        MintField(replaceRegex, { replaceRegex = it }, "正文去广告正则 replaceRegex（可空）")
+        Field(content, { content = it }, "正文容器 content，如 id.content")
+        Field(nextContent, { nextContent = it }, "本章下一子页 nextContentUrl，如 text.下一页@href（可空）")
+        Field(replaceRegex, { replaceRegex = it }, "正文去广告正则 replaceRegex（可空）")
 
         FieldLabel("测试搜索关键词")
-        MintField(testKw, { testKw = it }, "斗破苍穹")
+        Field(testKw, { testKw = it }, "斗破苍穹")
 
         PrimaryButton(if (testing) "正在实测搜索…" else "测试此书源", enabled = !testing) {
             val draft = buildDraft()

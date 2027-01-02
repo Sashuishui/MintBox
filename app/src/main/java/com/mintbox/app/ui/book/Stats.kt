@@ -1,14 +1,16 @@
 package com.mintbox.app.ui.book
 
 import kotlinx.coroutines.launch
-import com.mintbox.app.ui.theme.MintSoft
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.AppDialog
+import com.mintbox.app.ui.kit.categoryIcon
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.mintbox.app.ui.theme.AccentSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.HairLine
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,14 +29,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,13 +49,14 @@ import com.mintbox.app.data.KIND_INCOME
 import com.mintbox.app.data.MonthStat
 import com.mintbox.app.data.Repo
 import com.mintbox.app.data.TxnRow
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.EmptyBox
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.EmptyState
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
+import com.mintbox.app.ui.theme.Accent
 import com.mintbox.app.ui.theme.Sub
+import com.mintbox.app.ui.theme.PageBg
 
 @Composable
 fun StatsScreen(back: () -> Unit) {
@@ -82,7 +84,7 @@ fun StatsScreen(back: () -> Unit) {
     val avgCats: List<CatSum> = remember(avgTxns, avgKind, avgRes) {
         val k = if (avgKind == 1) KIND_INCOME else KIND_EXPENSE
         avgTxns.filter { it.kind == k && it.date >= avgRes.windowStartMs && it.date < avgRes.windowEndMs }
-            .groupBy { it.categoryName.ifBlank { "未分类" } to it.categoryEmoji.ifBlank { "🏷️" } }
+            .groupBy { it.categoryName.ifBlank { "未分类" } to it.categoryIcon.ifBlank { "tag" } }
             .map { (key, list) -> CatSum(key.first, key.second, list.sumOf { it.amount }) }
             .sortedByDescending { it.amount }
     }
@@ -116,7 +118,7 @@ fun StatsScreen(back: () -> Unit) {
 
         SegTabs(listOf("支出", "收入"), kind) { kind = it }
 
-        CardBox {
+        Group {
             Text(
                 if (kind == 0) "本月支出" else "本月收入",
                 fontSize = 13.sp, color = Sub,
@@ -140,8 +142,8 @@ fun StatsScreen(back: () -> Unit) {
                 Text(
                     if (budget > 0) "修改" else "设置",
                     fontSize = 12.sp,
-                    color = MintDeep,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MintSoft)
+                    color = Accent,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(AccentSoft)
                         .clickable { editBudget = true }.padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
@@ -158,16 +160,23 @@ fun StatsScreen(back: () -> Unit) {
         )
 
         // 分类占比
-        CardBox {
+        Group {
             Text("分类占比", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             if (avgCats.isEmpty()) {
-                EmptyBox("没有数据")
+                EmptyState("没有数据")
             } else {
                 avgCats.forEach { c ->
                     val frac = if (avgCatTotal > 0) c.amount.toFloat() / avgCatTotal else 0f
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${c.emoji} ${c.name}", fontSize = 12.sp, color = Ink, modifier = Modifier.weight(1f))
+                            Icon(
+                                categoryIcon(c.icon),
+                                contentDescription = null,
+                                tint = Sub,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(c.name, fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f))
                             Text("${(frac * 100).toInt()}%  ¥${Money.plain(c.amount)}", fontSize = 11.sp, color = Sub)
                         }
                         Box(
@@ -175,14 +184,14 @@ fun StatsScreen(back: () -> Unit) {
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color(0xFFF2F2F7))
+                                .background(PageBg)
                         ) {
                             Box(
                                 Modifier
                                     .fillMaxWidth(frac.coerceIn(0f, 1f))
                                     .height(6.dp)
                                     .clip(RoundedCornerShape(3.dp))
-                                    .background(Mint)
+                                    .background(Accent)
                             )
                         }
                     }
@@ -191,10 +200,10 @@ fun StatsScreen(back: () -> Unit) {
         }
 
         // 每日趋势
-        CardBox {
+        Group {
             Text(if (kind == 0) "每日支出趋势" else "每日收入趋势", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             if (daily.values.sum() == 0L) {
-                EmptyBox("没有数据")
+                EmptyState("没有数据")
             } else {
                 val cal = java.util.Calendar.getInstance().apply { timeInMillis = Dates.monthStart(month) }
                 val dayCount = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
@@ -212,7 +221,7 @@ fun StatsScreen(back: () -> Unit) {
                                 .weight(1f)
                                 .height(h.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(if (v > 0) Mint else Color(0xFFF2F2F7))
+                                .background(if (v > 0) Accent else PageBg)
                         )
                     }
                 }
@@ -230,26 +239,23 @@ fun StatsScreen(back: () -> Unit) {
 
     if (editBudget) {
         var input by remember { mutableStateOf(if (budget > 0) Money.plain(budget) else "") }
-        AlertDialog(
-            onDismissRequest = { editBudget = false },
-            title = { Text("设置 ${month} 预算", fontSize = 16.sp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MintField(input, { input = it }, "金额（元），留空或填 0 取消")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val cents = Money.parse(input) ?: 0L
-                    if (cents < 0L) return@TextButton
+        AppDialog(
+            title = "设置 $month 预算",
+            onDismiss = { editBudget = false },
+            confirmText = "保存",
+            onConfirm = {
+                val cents = Money.parse(input) ?: 0L
+                if (cents >= 0L) {
                     scope.launch {
                         Repo.setBudget(month, cents)
                         budget = cents
                         editBudget = false
                     }
-                }) { Text("保存") }
+                }
             },
-            dismissButton = { TextButton(onClick = { editBudget = false }) { Text("取消", color = Sub) } }
-        )
+            dismissText = "取消"
+        ) {
+            Field(input, { input = it }, "金额（元），留空或填 0 取消")
+        }
     }
 }

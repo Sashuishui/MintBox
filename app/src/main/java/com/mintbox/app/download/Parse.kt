@@ -1,7 +1,10 @@
 package com.mintbox.app.download
 
+import com.mintbox.app.download.video.VideoBridge
+import kotlinx.coroutines.CancellationException
+
 /**
- * 链接路由：B 站 / 抖音 / m3u8 / 普通直链
+ * 链接路由：平台解析（抖音 / B 站 / 快手 / 小红书 / 微博 / AcFun / Pixiv / 公众号）→ 通用解析
  */
 object MediaParser {
 
@@ -11,16 +14,30 @@ object MediaParser {
 
     suspend fun parse(input: String): ParsedMedia {
         val url = extract(input) ?: throw ParseError("没识别到链接，请粘贴以 http 开头的地址")
-        return when {
-            url.contains("bilibili.com") || url.contains("b23.tv") -> BiliParser.parse(url)
-            url.contains("douyin.com") || url.contains("iesdouyin.com") -> DouyinParser.parse(url)
-            url.lowercase().substringBefore('?').contains(".m3u8") -> DirectParser.hls(url)
-            WebVideoParser.isDirectMediaUrl(url) -> DirectParser.file(url)
-            else -> WebVideoParser.parse(url)
+        // ① 平台解析；失败时记下它的报错（更具体），再试通用解析
+        var platformError: Exception? = null
+        try {
+            VideoBridge.parse(input)?.let { return it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            platformError = e
+        }
+        // ② 通用解析：m3u8 / 直链 / 网页视频
+        return try {
+            generic(url)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw platformError ?: e
         }
     }
 
-    suspend fun parseBiliPart(url: String, cid: Long): ParsedMedia = BiliParser.parse(url, cid)
+    private suspend fun generic(url: String): ParsedMedia = when {
+        url.lowercase().substringBefore('?').contains(".m3u8") -> DirectParser.hls(url)
+        WebVideoParser.isDirectMediaUrl(url) -> DirectParser.file(url)
+        else -> WebVideoParser.parse(url)
+    }
 }
 
 object DirectParser {
@@ -44,7 +61,7 @@ object DirectParser {
             cover = null,
             kind = MediaKind.VIDEO,
             videos = tracks,
-            tip = "m3u8 会按分片下载并拼接成 .ts 文件，保存到 Movies/盒记。",
+            tip = "m3u8 会按分片下载并拼接成 .ts 文件，保存到 Movies/万象盒。",
             headers = mapOf("User-Agent" to Net.UA_M),
             sourceUrl = url
         )

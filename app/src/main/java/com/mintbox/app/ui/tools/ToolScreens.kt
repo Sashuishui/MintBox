@@ -27,15 +27,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -53,16 +52,17 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.mintbox.app.core.Dates
 import com.mintbox.app.download.Saver
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PillRow
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.Accent
 import com.mintbox.app.ui.theme.Sub
+import com.mintbox.app.ui.theme.PageBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -149,9 +149,9 @@ fun QrTool(back: () -> Unit) {
     }
 
     ToolScaffold("二维码", back) {
-        CardBox {
+        Group {
             Text("生成", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-            MintField(text, { text = it }, "输入文字或网址", singleLine = false)
+            Field(text, { text = it }, "输入文字或网址", singleLine = false)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallAction("生成") {
                     if (text.isBlank()) {
@@ -176,7 +176,7 @@ fun QrTool(back: () -> Unit) {
                             FileOutputStream(file).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
                             Saver.save("二维码_${System.currentTimeMillis()}.png", "image/png", "image", file)
                         }
-                        msg = "已保存到 Pictures/盒记"
+                        msg = "已保存到 Pictures/万象盒"
                     }
                 }
             }
@@ -197,7 +197,7 @@ fun QrTool(back: () -> Unit) {
             }
         }
 
-        CardBox {
+        Group {
             Text("识别", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallAction("从相册选图") {
@@ -270,8 +270,8 @@ fun UnitTool(back: () -> Unit) {
                 return String.format(Locale.CHINA, "%.6f %s", out, units[to].first).trimEnd('0').trimEnd('.')
             }
 
-            CardBox {
-                MintField(value, { value = it }, "输入数值", keyboard = KeyboardType.Decimal)
+            Group {
+                Field(value, { value = it }, "输入数值", keyboard = KeyboardType.Decimal)
                 Text("从", fontSize = 12.sp, color = Sub)
                 PillRow(units.map { it.first }, from) { from = it }
                 Text("到", fontSize = 12.sp, color = Sub)
@@ -383,8 +383,8 @@ private fun RadixBody() {
     val cleaned = cleanDigits(raw)
     val value: BigInteger? = cleaned?.let { toDecimal(it.first, src)?.let { v -> if (it.second) v.negate() else v } }
 
-    CardBox {
-        MintField(raw, { raw = it }, "输入数字，如 1010 / ff / 0x1F")
+    Group {
+        Field(raw, { raw = it }, "输入数字，如 1010 / ff / 0x1F")
         Text("原进制", fontSize = 12.sp, color = Sub)
         PillRow(radixBases.map { "$it" }, radixBases.indexOf(src)) { src = radixBases[it] }
         Hint("支持 2 / 8 / 10 / 16 进制，可带 0x、0b、0o 前缀，16 进制大小写均可")
@@ -395,7 +395,7 @@ private fun RadixBody() {
 
     val v = value
     if (v != null) {
-        CardBox {
+        Group {
             Text("换算结果", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             radixBases.forEach { b ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -420,7 +420,7 @@ private fun RadixBody() {
             if (msg.isNotBlank()) Hint(msg)
         }
 
-        CardBox {
+        Group {
             Text("运算步骤", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text("查看换算到哪个进制的步骤", fontSize = 11.sp, color = Sub)
             val targets = radixBases.filter { it != src }
@@ -481,7 +481,7 @@ fun DateTool(back: () -> Unit) {
     }.timeInMillis
 
     ToolScaffold("日期计算", back) {
-        CardBox {
+        Group {
             Text("两个日期相差", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(Dates.full(a).take(10), fontSize = 13.sp, color = Ink, modifier = Modifier.weight(1f).clickable { pick(a) { a = it } })
@@ -493,11 +493,11 @@ fun DateTool(back: () -> Unit) {
             Hint("点日期可修改")
         }
 
-        CardBox {
+        Group {
             Text("日期推算", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Ink)
             Text(Dates.full(base).take(10), fontSize = 13.sp, color = Ink, modifier = Modifier.clickable { pick(base) { base = it } })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MintField(
+                Field(
                     days,
                     { input -> days = input.filterIndexed { i, ch -> ch.isDigit() || (ch == '-' && i == 0) } },
                     "天数，可为负",
@@ -518,8 +518,8 @@ fun TextTool(back: () -> Unit) {
     var msg by remember { mutableStateOf("") }
 
     ToolScaffold("文本工具", back) {
-        CardBox {
-            MintField(text, { text = it }, "粘贴文本", singleLine = false)
+        Group {
+            Field(text, { text = it }, "粘贴文本", singleLine = false)
             Hint("字符 ${text.length} · 不含空白 ${text.count { !it.isWhitespace() }} · 行 ${if (text.isEmpty()) 0 else text.lines().size}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallAction("去重行") {
@@ -577,13 +577,13 @@ fun LoanTool(back: () -> Unit) {
     }
 
     ToolScaffold("房贷计算", back) {
-        CardBox {
+        Group {
             SegTabs(listOf("等额本息", "等额本金"), type) { type = it }
-            MintField(amount, { amount = it }, "贷款金额（万元）", keyboard = KeyboardType.Decimal)
-            MintField(rate, { rate = it }, "年利率（%）", keyboard = KeyboardType.Decimal)
-            MintField(years, { years = it }, "贷款年限（年）", keyboard = KeyboardType.Number)
+            Field(amount, { amount = it }, "贷款金额（万元）", keyboard = KeyboardType.Decimal)
+            Field(rate, { rate = it }, "年利率（%）", keyboard = KeyboardType.Decimal)
+            Field(years, { years = it }, "贷款年限（年）", keyboard = KeyboardType.Number)
         }
-        CardBox {
+        Group {
             Text(if (type == 0) "每月月供" else "首月月供", fontSize = 12.sp, color = Sub)
             ResultText("¥ ${String.format(Locale.CHINA, "%,.2f", monthly)}")
             if (n <= 0 || p <= 0) {
@@ -613,13 +613,13 @@ fun FuelTool(back: () -> Unit) {
     val costPerKm = if (distance > 0) (num(liters) ?: 0.0) * (num(price) ?: 0.0) / distance else 0.0
 
     ToolScaffold("油耗计算", back) {
-        CardBox {
-            MintField(lastKm, { lastKm = it }, "上次里程（km）", keyboard = KeyboardType.Decimal)
-            MintField(curKm, { curKm = it }, "本次里程（km）", keyboard = KeyboardType.Decimal)
-            MintField(liters, { liters = it }, "本次加油量（L）", keyboard = KeyboardType.Decimal)
-            MintField(price, { price = it }, "油价（元/L，可空）", keyboard = KeyboardType.Decimal)
+        Group {
+            Field(lastKm, { lastKm = it }, "上次里程（km）", keyboard = KeyboardType.Decimal)
+            Field(curKm, { curKm = it }, "本次里程（km）", keyboard = KeyboardType.Decimal)
+            Field(liters, { liters = it }, "本次加油量（L）", keyboard = KeyboardType.Decimal)
+            Field(price, { price = it }, "油价（元/L，可空）", keyboard = KeyboardType.Decimal)
         }
-        CardBox {
+        Group {
             ResultText(String.format(Locale.CHINA, "%.2f L/100km", l100))
             Hint("行驶 ${String.format(Locale.CHINA, "%.0f", distance)} km")
             if (costPerKm > 0) Hint(String.format(Locale.CHINA, "每公里油费 ¥%.2f", costPerKm))
@@ -646,13 +646,13 @@ fun BmiTool(back: () -> Unit) {
     }
 
     ToolScaffold("BMI", back) {
-        CardBox {
-            MintField(height, { height = it }, "身高（cm）", keyboard = KeyboardType.Decimal)
-            MintField(weight, { weight = it }, "体重（kg）", keyboard = KeyboardType.Decimal)
+        Group {
+            Field(height, { height = it }, "身高（cm）", keyboard = KeyboardType.Decimal)
+            Field(weight, { weight = it }, "体重（kg）", keyboard = KeyboardType.Decimal)
         }
-        CardBox {
+        Group {
             ResultText(String.format(Locale.CHINA, "%.1f", bmi))
-            Text(level, fontSize = 14.sp, color = MintDeep, fontWeight = FontWeight.Medium)
+            Text(level, fontSize = 14.sp, color = Accent, fontWeight = FontWeight.Medium)
             Hint("中国成人标准：<18.5 偏瘦，18.5–23.9 正常，24–27.9 偏胖，≥28 肥胖")
         }
     }
@@ -672,14 +672,14 @@ fun DiceTool(back: () -> Unit) {
         SegTabs(listOf("骰子", "抽签"), tab) { tab = it }
 
         if (tab == 0) {
-            CardBox {
+            Group {
                 Text("点击掷骰子", fontSize = 12.sp, color = Sub)
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF2F2F7))
+                        .background(PageBg)
                         .clickable {
                             rolling = true
                             dice = Random.nextInt(1, 7)
@@ -687,18 +687,17 @@ fun DiceTool(back: () -> Unit) {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        when (dice) {
-                            1 -> "⚀"; 2 -> "⚁"; 3 -> "⚂"; 4 -> "⚃"; 5 -> "⚄"; else -> "⚅"
-                        },
+                        "$dice",
                         fontSize = 64.sp,
-                        color = Mint
+                        fontWeight = FontWeight.Bold,
+                        color = Accent
                     )
                 }
                 Hint(if (rolling) "本次结果：$dice 点 · 再点一次重掷" else "点上面的区域开始")
             }
         } else {
-            CardBox {
-                MintField(pool, { pool = it }, "每行一个候选项", singleLine = false)
+            Group {
+                Field(pool, { pool = it }, "每行一个候选项", singleLine = false)
                 SmallAction("抽一个") {
                     val items = pool.lines().map { it.trim() }.filter { it.isNotEmpty() }
                     picked = if (items.isEmpty()) "先写几个候选项" else items[Random.nextInt(items.size)]

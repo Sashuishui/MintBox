@@ -66,8 +66,8 @@ class BookDb(ctx: Context) : SQLiteOpenHelper(ctx, "mintbox.db", null, 2) {
             )
         }
         val expenses = listOf(
-            "餐饮" to "🍜", "交通" to "🚌", "购物" to "🛍️", "居住" to "🏠", "娱乐" to "🎮",
-            "医疗" to "💊", "学习" to "📚", "人情" to "🎁", "通讯" to "📱", "其他" to "⋯"
+            "餐饮" to "food", "交通" to "bus", "购物" to "shopping", "居住" to "home", "娱乐" to "game",
+            "医疗" to "pill", "学习" to "book", "人情" to "gift", "通讯" to "phone", "其他" to "other"
         )
         expenses.forEachIndexed { i, p ->
             db.execSQL(
@@ -76,7 +76,8 @@ class BookDb(ctx: Context) : SQLiteOpenHelper(ctx, "mintbox.db", null, 2) {
             )
         }
         val incomes = listOf(
-            "工资" to "💰", "奖金" to "🎉", "理财" to "📈", "兼职" to "🧾", "红包" to "🧧", "其他" to "⋯"
+            "工资" to "salary", "奖金" to "bonus", "理财" to "invest", "兼职" to "parttime", "红包" to "redpacket",
+            "其他" to "other"
         )
         incomes.forEachIndexed { i, p ->
             db.execSQL(

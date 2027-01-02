@@ -16,9 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -43,27 +41,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mintbox.app.Store
-import com.mintbox.app.core.AvgCalc
 import com.mintbox.app.core.AvgStatResult
 import com.mintbox.app.core.Money
-import com.mintbox.app.data.KIND_EXPENSE
-import com.mintbox.app.data.KIND_INCOME
-import com.mintbox.app.data.Repo
-import com.mintbox.app.data.TxnRow
-import com.mintbox.app.ui.kit.CardBox
+import com.mintbox.app.ui.kit.AppIcons
+import com.mintbox.app.ui.kit.Group
 import com.mintbox.app.ui.kit.SegTabs
+import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
+import com.mintbox.app.ui.theme.OnAccent
+import com.mintbox.app.ui.theme.Separator
+import com.mintbox.app.ui.theme.Tertiary
 import com.mintbox.app.ui.theme.IncomeC
 import com.mintbox.app.ui.theme.Sub
-import com.mintbox.app.ui.theme.SurfaceSoft
+import com.mintbox.app.ui.theme.FillSoft
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
  * 均收支卡片：左上角切换日均/周均/月均/年均，右上角切换收入/支出；
- * 数据图采用渐变圆环仪表 + 平滑曲线面积图（带均值参考虚线），无柱状图。
+ * 数据图采用圆环仪表 + 平滑曲线面积图（带均值参考虚线），无柱状图。
  */
 @Composable
 fun AvgStatsCard(
@@ -76,10 +73,12 @@ fun AvgStatsCard(
     var selectedIdx by remember(periodIdx, avgKind) { mutableStateOf<Int?>(null) }
 
     val isIncome = avgKind == 1
-    val accent = if (isIncome) Color(0xFF12B76A) else Color(0xFF6D5DF6)
-    val accent2 = if (isIncome) Color(0xFF4CE0A8) else Color(0xFF4D8BFF)
+    val accent = if (isIncome) IncomeC else ExpenseC
+    // Canvas 绘制块里不能直接读 @Composable 主题色，先在这里取好
+    val separator = Separator
+    val onAccent = OnAccent
 
-    CardBox(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Group(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // 顶部左：日/周/月/年；右：收入/支出
         Row(
             Modifier.fillMaxWidth(),
@@ -130,7 +129,7 @@ fun AvgStatsCard(
                 val diffFg = when {
                     diffCents == 0L -> Sub
                     (diffCents > 0L) == isIncome -> IncomeC
-                    else -> Color(0xFFE5484D)
+                    else -> ExpenseC
                 }
                 val diffText = when {
                     res.prevAvgCents == 0L -> "上期暂无均值"
@@ -175,7 +174,7 @@ fun AvgStatsCard(
                     val arcRatio = if (pctVal != null) (abs(pctVal) / 100.0).toFloat().coerceIn(0.03f, 1f) else 0f
                     if (arcRatio > 0f) {
                         drawArc(
-                            brush = Brush.linearGradient(listOf(accent2, accent)),
+                            color = accent,
                             startAngle = -90f,
                             sweepAngle = 360f * arcRatio,
                             useCenter = false,
@@ -247,7 +246,7 @@ fun AvgStatsCard(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(if (isIncome) "💳" else "🧾", fontSize = 24.sp)
+                    Icon(if (isIncome) AppIcons.accounts else AppIcons.bills, null, tint = Tertiary, modifier = Modifier.size(26.dp))
                     Text(
                         "该周期暂无${if (isIncome) "收入" else "支出"}记录",
                         fontSize = 12.sp,
@@ -292,7 +291,7 @@ fun AvgStatsCard(
                                 .offset { IntOffset(bx.roundToInt(), 0) }
                                 .width(bubbleW)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xF21C2036))
+                                .background(Ink.copy(alpha = 0.92f))
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(1.dp)
@@ -300,7 +299,7 @@ fun AvgStatsCard(
                             Text(
                                 res.pointLabels.getOrElse(sel) { "" },
                                 fontSize = 10.sp,
-                                color = Color(0xFFC8CEE8),
+                                color = OnAccent.copy(alpha = 0.7f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -308,7 +307,7 @@ fun AvgStatsCard(
                                 "¥ ${Money.group(res.series[sel])}",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = OnAccent,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -346,7 +345,7 @@ fun AvgStatsCard(
                         listOf(0.0f, 0.5f, 1.0f).forEach { gp ->
                             val gy = padT + usableH * gp
                             drawLine(
-                                color = Color(0x186D5DF6),
+                                color = separator,
                                 start = Offset(0f, gy),
                                 end = Offset(w, gy),
                                 strokeWidth = 1.dp.toPx(),
@@ -383,17 +382,10 @@ fun AvgStatsCard(
                             lineTo(0f, h)
                             close()
                         }
-                        drawPath(
-                            path = areaPath,
-                            brush = Brush.verticalGradient(
-                                listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.02f)),
-                                startY = 0f,
-                                endY = h
-                            )
-                        )
+                        drawPath(path = areaPath, color = accent.copy(alpha = 0.10f))
                         drawPath(
                             path = linePath,
-                            brush = Brush.horizontalGradient(listOf(accent2, accent)),
+                            color = accent,
                             style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
                         )
 
@@ -414,14 +406,14 @@ fun AvgStatsCard(
                                 idx == selNow -> {
                                     drawCircle(accent.copy(alpha = 0.22f), 13.dp.toPx(), pt)
                                     drawCircle(accent, 6.dp.toPx(), pt)
-                                    drawCircle(Color.White, 2.4.dp.toPx(), pt)
+                                    drawCircle(onAccent, 2.4.dp.toPx(), pt)
                                 }
                                 idx == pts.lastIndex -> {
                                     drawCircle(accent.copy(alpha = 0.18f), r * 2.1f, pt)
                                     drawCircle(accent, r, pt)
                                 }
                                 else -> {
-                                    drawCircle(Color.White, r, pt)
+                                    drawCircle(onAccent, r, pt)
                                     drawCircle(accent, r, pt, style = Stroke(width = 1.8.dp.toPx()))
                                 }
                             }
@@ -445,7 +437,7 @@ fun AvgStatsCard(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(SurfaceSoft)
+                .background(FillSoft)
                 .padding(vertical = 9.dp)
         ) {
             listOf(

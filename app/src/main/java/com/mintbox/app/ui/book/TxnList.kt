@@ -1,6 +1,7 @@
 package com.mintbox.app.ui.book
 
 import androidx.compose.ui.text.style.TextAlign
+import com.mintbox.app.ui.kit.AppDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,20 +13,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,17 +36,18 @@ import com.mintbox.app.data.MonthStat
 import com.mintbox.app.data.Repo
 import com.mintbox.app.data.TxnRow
 import com.mintbox.app.ui.Route
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.EmptyBox
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.EmptyState
 import com.mintbox.app.ui.kit.HairLine
-import com.mintbox.app.ui.kit.MintField
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PillRow
 import com.mintbox.app.ui.kit.TopBar
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.Accent
 import com.mintbox.app.ui.theme.Sub
+import com.mintbox.app.ui.theme.PageBg
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,10 +56,12 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
     var rows by remember { mutableStateOf(emptyList<TxnRow>()) }
     var stat by remember { mutableStateOf(MonthStat(0, 0)) }
     var picked by remember { mutableStateOf<TxnRow?>(null) }
+    var confirmDelete by remember { mutableStateOf<TxnRow?>(null) }
     var keyword by remember { mutableStateOf("") }
     var found by remember { mutableStateOf(emptyList<TxnRow>()) }
     var range by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
 
     val rangeLabels = listOf("本月", "近 3 月", "今年", "全部")
     val bounds = remember(range) {
@@ -101,7 +102,7 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
         }
 
         item {
-            MintField(keyword, { keyword = it }, "搜索备注 / 分类 / 账户 / 金额")
+            Field(keyword, { keyword = it }, "搜索备注 / 分类 / 账户 / 金额")
         }
 
         if (searching) {
@@ -116,20 +117,20 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
                     Text(
                         "退出搜索",
                         fontSize = 12.sp,
-                        color = Mint,
+                        color = Accent,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFF2F2F7))
+                            .background(PageBg)
                             .clickable { keyword = "" }
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }
             if (found.isEmpty()) {
-                item { EmptyBox("没找到匹配的记录") }
+                item { EmptyState("没找到匹配的记录") }
             } else {
                 item {
-                    CardBox {
+                    Group {
                         found.forEachIndexed { i, t ->
                             TxnItem(t) { picked = t }
                             if (i != found.lastIndex) HairLine()
@@ -166,16 +167,16 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
             }
 
             item {
-                CardBox {
+                Group {
                     Row {
                         Text("支出 ¥${Money.group(stat.expense)}", fontSize = 13.sp, color = ExpenseC, modifier = Modifier.weight(1f))
-                        Text("收入 ¥${Money.group(stat.income)}", fontSize = 13.sp, color = MintDeep)
+                        Text("收入 ¥${Money.group(stat.income)}", fontSize = 13.sp, color = Accent)
                     }
                 }
             }
 
             if (grouped.isEmpty()) {
-                item { EmptyBox("这个月还没有记录") }
+                item { EmptyState("这个月还没有记录") }
             } else {
                 grouped.forEach { (dayStart, list) ->
                     item {
@@ -203,7 +204,7 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
                         }
                     }
                     item {
-                        CardBox {
+                        Group {
                             list.forEachIndexed { i, t ->
                                 TxnItem(t) { picked = t }
                                 if (i != list.lastIndex) HairLine()
@@ -219,31 +220,51 @@ fun TxnList(go: (Route) -> Unit, back: () -> Unit) {
 
     val target = picked
     if (target != null) {
-        AlertDialog(
-            onDismissRequest = { picked = null },
-            title = { Text("这笔记录", fontSize = 15.sp) },
-            text = {
-                Text(
-                    "${target.categoryName.ifBlank { "转账" }}  ¥${Money.plain(target.amount)}\n${Dates.full(target.date)}",
-                    fontSize = 13.sp,
-                    color = Sub
-                )
+        AppDialog(
+            title = "这笔记录",
+            onDismiss = { picked = null },
+            confirmText = "编辑",
+            onConfirm = {
+                picked = null
+                go(Route.TxnEdit(target.id))
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    picked = null
-                    go(Route.TxnEdit(target.id))
-                }) { Text("编辑") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        Repo.deleteTxn(target.id)
-                        Store.touch()
-                    }
-                    picked = null
-                }) { Text("删除", color = ExpenseC) }
+            dismissText = "删除",
+            dismissColor = ExpenseC,
+            onDismissText = {
+                picked = null
+                confirmDelete = target
             }
-        )
+        ) {
+            Text(
+                "${target.categoryName.ifBlank { "转账" }}  ¥${Money.plain(target.amount)}\n${Dates.full(target.date)}",
+                fontSize = 13.sp,
+                color = Sub
+            )
+        }
+    }
+
+    val deleting = confirmDelete
+    if (deleting != null) {
+        AppDialog(
+            title = "删除这笔记录",
+            onDismiss = { confirmDelete = null },
+            confirmText = "删除",
+            confirmColor = ExpenseC,
+            onConfirm = {
+                confirmDelete = null
+                scope.launch {
+                    Repo.deleteTxn(deleting.id)
+                    Store.touch()
+                    android.widget.Toast.makeText(ctx, "已删除", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            },
+            dismissText = "取消"
+        ) {
+            Text(
+                "${deleting.categoryName.ifBlank { "转账" }}  ¥${Money.plain(deleting.amount)}，删除后无法恢复。",
+                fontSize = 13.sp,
+                color = Sub
+            )
+        }
     }
 }

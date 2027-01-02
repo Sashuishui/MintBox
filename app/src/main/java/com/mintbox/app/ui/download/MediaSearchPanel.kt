@@ -1,7 +1,8 @@
 package com.mintbox.app.ui.download
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import com.mintbox.app.ui.kit.AppIcons
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
@@ -23,11 +23,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,23 +44,21 @@ import com.mintbox.app.download.MediaSearchItem
 import com.mintbox.app.download.Pref
 import com.mintbox.app.download.SearchClient
 import com.mintbox.app.download.SearchParsers
-import com.mintbox.app.ui.kit.CardBox
-import com.mintbox.app.ui.kit.MintField
-import com.mintbox.app.ui.kit.PillRow
+import com.mintbox.app.ui.kit.Group
+import com.mintbox.app.ui.kit.Field
 import com.mintbox.app.ui.kit.PrimaryButton
 import com.mintbox.app.ui.kit.SegTabs
 import com.mintbox.app.ui.theme.ExpenseC
 import com.mintbox.app.ui.theme.Ink
-import com.mintbox.app.ui.theme.Mint
-import com.mintbox.app.ui.theme.MintDeep
-import com.mintbox.app.ui.theme.MintSoft
+import com.mintbox.app.ui.theme.Accent
+import com.mintbox.app.ui.theme.OnAccent
+import com.mintbox.app.ui.theme.AccentSoft
 import com.mintbox.app.ui.theme.Sub
-import com.mintbox.app.ui.theme.SurfaceSoft
+import com.mintbox.app.ui.theme.FillSoft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URLEncoder
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -274,8 +272,8 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CardBox {
-            MintField(keyword, { keyword = it }, "输入关键词，搜索视频或图片")
+        Group {
+            Field(keyword, { keyword = it }, "输入关键词，搜索视频或图片")
             PrimaryButton(if (loading) "正在搜索…" else "搜索", enabled = !loading) { doSearch() }
             SegTabs(labels = listOf("视频", "图片"), selected = typeIdx) { idx ->
                 if (typeIdx != idx) {
@@ -297,10 +295,10 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
                     Text(
                         label,
                         fontSize = 11.sp,
-                        color = if (ok) MintDeep else Sub,
+                        color = if (ok) Accent else Sub,
                         modifier = Modifier
                             .clip(RoundedCornerShape(percent = 50))
-                            .background(if (ok) MintSoft else SurfaceSoft)
+                            .background(if (ok) AccentSoft else FillSoft)
                             .padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -308,7 +306,7 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
         }
 
         if (notice.isNotBlank()) {
-            Text(notice, fontSize = 12.sp, color = if (notice.startsWith("已")) MintDeep else ExpenseC, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(notice, fontSize = 12.sp, color = if (notice.startsWith("已")) Accent else ExpenseC, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
 
         // 结果展示（默认全网聚合，不过滤平台；每页 5 条翻页显示）
@@ -317,10 +315,10 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
         val pageItems = displayList.drop(curPage * 5).take(5)
 
         if (typeIdx == 1 && displayList.isNotEmpty()) {
-            CardBox(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Group(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("已选 ${picked.size}/${displayList.size} 张", fontSize = 13.sp, color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Text("选本页", fontSize = 12.sp, color = MintDeep, modifier = Modifier.clickable { picked = picked + pageItems.map { it.id }.toSet() }.padding(6.dp))
+                    Text("选本页", fontSize = 12.sp, color = Accent, modifier = Modifier.clickable { picked = picked + pageItems.map { it.id }.toSet() }.padding(6.dp))
                     Text("清空", fontSize = 12.sp, color = Sub, modifier = Modifier.clickable { picked = emptySet() }.padding(6.dp))
                 }
                 PrimaryButton("下载所选图片 (${picked.size})", enabled = picked.isNotEmpty() && !loading) {
@@ -364,7 +362,7 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
             PagerBar(page = curPage, totalCount = displayList.size) { pageIdx = it }
         } else if (typeIdx == 0 && displayList.isNotEmpty()) {
             pageItems.forEach { item ->
-                CardBox(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Group(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                         RemoteThumb(item.thumb, Modifier.size(width = 112.dp, height = 68.dp), headers = item.headers, corner = 8, fallbackText = item.sourceLabel)
                         Spacer(Modifier.width(10.dp))
@@ -374,10 +372,10 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
                                 Text(
                                     "来源：${item.sourceLabel}",
                                     fontSize = 10.sp,
-                                    color = MintDeep,
+                                    color = Accent,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(5.dp))
-                                        .background(MintSoft)
+                                        .background(AccentSoft)
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                                 if (item.meta.isNotBlank()) {
@@ -393,18 +391,18 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
                                 .weight(1f)
                                 .height(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Mint)
+                                .background(Accent)
                                 .clickable { onPickVideo(item.url) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("解析视频", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("解析视频", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = OnAccent)
                         }
                         Box(
                             Modifier
                                 .width(96.dp)
                                 .height(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(SurfaceSoft)
+                                .background(FillSoft)
                                 .clickable {
                                     if (item.thumb.isBlank()) {
                                         notice = "这条结果没有封面图"
@@ -419,7 +417,7 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("存封面", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MintDeep)
+                            Text("存封面", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent)
                         }
                     }
                 }
@@ -428,7 +426,7 @@ fun MediaSearchPanel(onPickVideo: (String) -> Unit) {
         }
 
         if (!loading && results.isEmpty()) {
-            CardBox {
+            Group {
                 if (history.isNotEmpty()) {
                     SectionHistory(
                         history = history,
@@ -456,7 +454,6 @@ private fun ImageGridCard(
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(12.dp))
-                .border(if (selected) 2.5.dp else 1.dp, if (selected) Mint else Color(0xFFE5E5EA), RoundedCornerShape(12.dp))
                 .clickable { onToggle() }
         ) {
             RemoteThumb(item.thumb.ifBlank { item.url }, Modifier.fillMaxSize(), headers = item.headers, corner = 10, fallbackText = "图片")
@@ -466,10 +463,10 @@ private fun ImageGridCard(
                     .padding(6.dp)
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(if (selected) Mint else Color(0x99FFFFFF)),
+                    .background(if (selected) Accent else Color(0x99FFFFFF)),
                 contentAlignment = Alignment.Center
             ) {
-                if (selected) Text("✓", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                if (selected) Icon(AppIcons.check, "已选中", tint = Color.White, modifier = Modifier.size(14.dp))
             }
             Box(
                 Modifier
@@ -480,13 +477,13 @@ private fun ImageGridCard(
                     .clickable { onSaveOne() }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("单存", fontSize = 10.sp, color = Color.White)
+                Text("单存", fontSize = 10.sp, color = OnAccent)
             }
         }
         Text(
             "来源：" + item.sourceLabel,
             fontSize = 10.sp,
-            color = MintDeep
+            color = Accent
         )
         Text(item.title, fontSize = 11.sp, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -499,11 +496,11 @@ private fun GhostSearchButton(text: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(36.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(MintSoft)
+            .background(AccentSoft)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MintDeep)
+        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Accent)
     }
 }
 
@@ -516,7 +513,7 @@ private fun SectionHistory(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("搜索历史", fontSize = 12.sp, color = Sub, modifier = Modifier.weight(1f))
-            Text("清空", fontSize = 12.sp, color = MintDeep, modifier = Modifier.clickable { onClear() }.padding(4.dp))
+            Text("清空", fontSize = 12.sp, color = Accent, modifier = Modifier.clickable { onClear() }.padding(4.dp))
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(history) { h ->
@@ -526,7 +523,7 @@ private fun SectionHistory(
                     color = Ink,
                     modifier = Modifier
                         .clip(RoundedCornerShape(percent = 50))
-                        .background(SurfaceSoft)
+                        .background(FillSoft)
                         .clickable { onPick(h) }
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
